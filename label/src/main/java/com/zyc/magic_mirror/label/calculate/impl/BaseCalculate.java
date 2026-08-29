@@ -149,7 +149,6 @@ public class BaseCalculate extends BaseProcessCalculate {
         String group_id=param.get("group_id").toString();
         String strategy_id=param.get("strategy_id").toString();
         String group_instance_id=param.get("group_instance_id").toString();
-        //todo fastjson timestamp类型自动转换成long类型
         String cur_time=param.get("cur_time").toString();
         String cur_date = DateUtil.format(Timestamp.valueOf(cur_time));
 

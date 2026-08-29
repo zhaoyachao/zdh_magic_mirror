@@ -9,7 +9,6 @@ import java.util.Map;
 public class BasePushTask extends BaseSystemPushTask{
 
     private String timestamp;
-    private String source_key;
     private String sign;
     /**
      * 来源
@@ -81,14 +80,6 @@ public class BasePushTask extends BaseSystemPushTask{
 
     public void setTimestamp(String timestamp) {
         this.timestamp = timestamp;
-    }
-
-    public String getSource_key() {
-        return source_key;
-    }
-
-    public void setSource_key(String source_key) {
-        this.source_key = source_key;
     }
 
     public String getSign() {

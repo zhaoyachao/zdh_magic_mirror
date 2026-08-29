@@ -9,6 +9,7 @@ import com.zyc.magic_mirror.common.util.Const;
 import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.common.util.LogUtil;
 import com.zyc.magic_mirror.plugin.calculate.CalculateResult;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -126,6 +127,9 @@ public class VarPoolCalculateImpl extends BaseCalculate implements Runnable {
                         String varpool_domain_type = varpool.getOrDefault("varpool_domain_type","").toString();
                         String varpool_domain_sep = varpool.getOrDefault("varpool_domain_sep",";").toString();
                         String secondKey = varpool_domain+":"+varpool_code;
+                        if(StringUtils.isEmpty(varpool_domain)){
+                            secondKey = varpool_code;
+                        }
 
                         //动态获取变量
                         varpool_value = dynamicsData(dataPipe, varpool_value).toString();

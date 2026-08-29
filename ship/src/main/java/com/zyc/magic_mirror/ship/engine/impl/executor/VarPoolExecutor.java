@@ -9,6 +9,7 @@ import com.zyc.magic_mirror.ship.disruptor.ShipResult;
 import com.zyc.magic_mirror.ship.disruptor.ShipResultStatusEnum;
 import com.zyc.magic_mirror.ship.engine.impl.RiskShipResultImpl;
 import com.zyc.magic_mirror.ship.engine.impl.ShipResutObjMapKey;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +37,9 @@ public class VarPoolExecutor extends BaseExecutor{
                 String varpool_domain_type = varpool.getOrDefault("varpool_domain_type","").toString();
                 String varpool_domain_sep = varpool.getOrDefault("varpool_domain_sep",";").toString();
                 String secondKey = varpool_domain+":"+varpool_code;
+                if(StringUtils.isEmpty(varpool_domain)){
+                    secondKey = varpool_code;
+                }
 
                 if(varpool_domain_type.equalsIgnoreCase("string")){
                     if(varpool_operate.equalsIgnoreCase("eq")){

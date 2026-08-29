@@ -117,6 +117,9 @@ public class VariableCalculateImpl extends BaseCalculate implements Runnable {
                 String varpool_value = run_jsmind_data.getOrDefault("varpool_value","").toString();
                 String varpool_expre = run_jsmind_data.getOrDefault("varpool_expre","").toString();
                 String secondKey = varpool_domain+":"+varpool_code;
+                if(StringUtils.isEmpty(varpool_domain)){
+                    secondKey = varpool_code;
+                }
 
                 Map<String, Object> commonParam = getJinJavaCommonParam();
                 Jinjava jinjava = new Jinjava();

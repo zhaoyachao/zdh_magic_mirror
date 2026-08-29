@@ -3,6 +3,7 @@ package com.zyc.magic_mirror.plugin.touch.impl;
 import com.zyc.magic_mirror.common.util.ConfigUtil;
 import com.zyc.magic_mirror.common.util.HttpUtil;
 import com.zyc.magic_mirror.common.util.JsonUtil;
+import com.zyc.magic_mirror.common.util.MD5Util;
 import com.zyc.magic_mirror.plugin.touch.PushxService;
 import com.zyc.magic_mirror.plugin.touch.entity.BasePushTask;
 import com.zyc.magic_mirror.plugin.touch.entity.PushxBaseResponse;
@@ -29,9 +30,10 @@ public class PushxServiceImpl implements PushxService {
             basePushTask.setAcc_type(account_type);
             basePushTask.setParam(param);
             basePushTask.setTimestamp(System.currentTimeMillis() / 1000 + "");
-            basePushTask.setSource_key(ConfigUtil.get(ConfigUtil.ZDH_PUSHX_SERVICE_KEY));
 
-            basePushTask.setSign(basePushTask.getTimestamp()+basePushTask.getSource()+basePushTask.getSource_key());
+            String signKey = ConfigUtil.get(ConfigUtil.ZDH_PUSHX_SERVICE_KEY);
+            String sign = MD5Util.getMD5(basePushTask.getTimestamp()+basePushTask.getSource()+signKey);
+            basePushTask.setSign(sign);
 
             String request = JsonUtil.formatJsonString(basePushTask);
             String response = HttpUtil.builder().retryCount(1).postJSON(ConfigUtil.get(ConfigUtil.ZDH_PUSHX_BASE_URL) + SEND_URL, request);

@@ -39,6 +39,9 @@ public class VariableExecutor extends BaseExecutor{
             String varpool_value = jsonObject.getOrDefault("varpool_value","").toString();
             String varpool_expre = jsonObject.getOrDefault("varpool_expre","").toString();
             String secondKey = varpool_domain+":"+varpool_code;
+            if(StringUtils.isEmpty(varpool_domain)){
+                secondKey = varpool_code;
+            }
 
             Object value = userParam.get(secondKey);
 

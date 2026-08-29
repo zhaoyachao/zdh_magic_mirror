@@ -1,8 +1,5 @@
 package com.zyc.magic_mirror.ship.util;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import com.zyc.magic_mirror.common.http.HttpAction;
 import com.zyc.magic_mirror.common.util.DAG;
 import com.zyc.magic_mirror.common.util.JsonUtil;
@@ -84,11 +81,11 @@ public class DAGTest {
                 "\t\t\"to\": \"1165601597649063936\"\n" +
                 "\t}]";
 
-        JSONArray jsonArray = JSON.parseArray(str);
+        List<Map<String, Object>> jsonArray = JsonUtil.toJavaListMap(str);
         DAG dag = new DAG();
-        for(Object o: jsonArray){
-            String from = ((JSONObject)o).getString("from");
-            String to = ((JSONObject)o).getString("to");
+        for(Map<String, Object> o: jsonArray){
+            String from = o.get("from").toString();
+            String to = o.get("to").toString();
             dag.addEdge(from, to);
         }
 

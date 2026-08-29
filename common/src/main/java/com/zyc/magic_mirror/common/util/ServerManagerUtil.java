@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -30,6 +31,8 @@ public class ServerManagerUtil {
     public static String SERVICE_SECOND_KEY_SLOT_NUM = "slot_num";
     public static String SERVICE_SECOND_KEY_SLOT = "slot";
     public static String SERVICE_SECOND_KEY_VERSION_TAG = "version_tag";
+
+    public static Map<String, ServiceInstanceConf> serviceInstanceConfMap = new HashMap<>();
     /**
      * 注册服务名称
      * @param serviceName
@@ -60,6 +63,7 @@ public class ServerManagerUtil {
         JedisPoolUtil.redisClient().hSet(key, instance, "0");
         //默认5分钟
         //JedisPoolUtil.redisClient().expire(key, 60*5L);
+        serviceInstanceConfMap.put(serviceName, serviceInstanceConf);
         return serviceInstanceConf;
     }
 
