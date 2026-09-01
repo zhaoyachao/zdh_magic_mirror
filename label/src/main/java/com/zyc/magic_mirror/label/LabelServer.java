@@ -48,8 +48,7 @@ public class LabelServer {
 
             // 注册服务
             String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
-            AtomicInteger taskCount = new AtomicInteger(0);
-            String instanceId = registerService(serviceName, ConfigUtil.getConfig(), taskCount);
+            String instanceId = registerService(serviceName, ConfigUtil.getConfig());
 
             // 初始化任务队列和线程池
             int taskLimit = Integer.parseInt(ConfigUtil.get(ConfigUtil.TASK_MAX_NUM, String.valueOf(DEFAULT_TASK_MAX_NUM)));
@@ -57,10 +56,10 @@ public class LabelServer {
             ThreadPoolExecutor threadPoolExecutor = initThreadPool();
 
             // 提交监控任务
-            submitMonitorTasks(threadPoolExecutor, ConfigUtil.getConfig(), taskCount);
+            submitMonitorTasks(threadPoolExecutor, ConfigUtil.getConfig());
 
             // 启动任务消费循环
-            startTaskConsumptionLoop(threadPoolExecutor, queueHandler, ConfigUtil.getConfig(), taskCount, taskLimit, instanceId);
+            startTaskConsumptionLoop(threadPoolExecutor, queueHandler, ConfigUtil.getConfig(), taskLimit, instanceId);
 
         } catch (Exception e) {
             logger.error("标签处理服务启动失败: ", e);
@@ -81,10 +80,8 @@ public class LabelServer {
     /**
      * 注册服务实例
      */
-    private static String registerService(String serviceName, Properties config, AtomicInteger taskCount) {
-        ServerManagerUtil.registerServiceName(serviceName);
-        ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceInstance(serviceName);
-        serviceInstanceConf.setAtomicInteger(taskCount);
+    private static String registerService(String serviceName, Properties config) {
+        ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceName(serviceName);
 
         String slotNum = config.getProperty(ConfigUtil.TASK_SLOT_TOTAL_NUM, "0");
         String slot = config.getProperty(ConfigUtil.TASK_SLOT, "-1,-1");
@@ -126,7 +123,7 @@ public class LabelServer {
     /**
      * 提交监控任务
      */
-    private static void submitMonitorTasks(ThreadPoolExecutor threadPoolExecutor, Properties config, AtomicInteger taskCount) {
+    private static void submitMonitorTasks(ThreadPoolExecutor threadPoolExecutor, Properties config) {
         // 提交杀死任务监控线程
         threadPoolExecutor.execute(new KillCalculateImpl(null, config));
 
@@ -143,22 +140,19 @@ public class LabelServer {
     private static void startTaskConsumptionLoop(ThreadPoolExecutor threadPoolExecutor,
                                                  QueueHandler queueHandler,
                                                  Properties config,
-                                                 AtomicInteger taskCount,
                                                  int taskLimit,
                                                  String instanceId) throws InterruptedException {
         String serviceName = config.getProperty(ConfigUtil.SERVICE_NAME);
-        ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceInstance(serviceName);
-        serviceInstanceConf.setAtomicInteger(taskCount);
-
         while (true) {
             LogIdUtil.generateAndSet();
 
             // 服务注册和心跳报告
-            ServerManagerUtil.heartbeatReport(serviceInstanceConf);
-            ServerManagerUtil.reportTaskNum(serviceInstanceConf);
-            ServerManagerUtil.checkServiceRunningMode(serviceInstanceConf);
-            ServerManagerUtil.checkServiceSlot(serviceInstanceConf);
+            ServerManagerUtil.heartbeatReport(serviceName);
+            ServerManagerUtil.reportTaskNum(serviceName);
+            ServerManagerUtil.checkServiceRunningMode(serviceName);
+            ServerManagerUtil.checkServiceSlot(serviceName);
 
+            AtomicInteger taskCount = ServerManagerUtil.taskNum;
             // 检查任务数量限制
             if (taskCount.get() > taskLimit) {
                 Thread.sleep(1000);

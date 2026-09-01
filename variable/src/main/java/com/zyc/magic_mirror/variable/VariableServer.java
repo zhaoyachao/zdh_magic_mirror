@@ -6,6 +6,7 @@ import com.zyc.magic_mirror.common.http.PackageScanner;
 import com.zyc.magic_mirror.common.redis.JedisPoolUtil;
 import com.zyc.magic_mirror.common.util.ConfigUtil;
 import com.zyc.magic_mirror.common.util.LogIdUtil;
+import com.zyc.magic_mirror.common.util.ServerManagerUtil;
 import com.zyc.magic_mirror.variable.service.impl.CacheLabelServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 变量服务主类
@@ -31,10 +33,13 @@ public class VariableServer {
             
             // 初始化Redis连接
             initRedis();
+
+            String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
+            ServerManagerUtil.registerServiceName(serviceName);
             
             // 启动定时任务
             startScheduleTask();
-            
+
             // 启动HTTP服务器
             startHttpServer();
             
@@ -79,6 +84,9 @@ public class VariableServer {
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 LogIdUtil.generateAndSet();
+                String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
+                ServerManagerUtil.heartbeatReport(serviceName);
+                ServerManagerUtil.checkServiceRunningMode(serviceName);
                 cacheLabelService.schedule();
                 logger.debug("定时任务执行成功");
             } catch (Exception e) {

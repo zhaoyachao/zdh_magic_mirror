@@ -33,12 +33,15 @@ public class ServerManagerUtil {
     public static String SERVICE_SECOND_KEY_VERSION_TAG = "version_tag";
 
     public static Map<String, ServiceInstanceConf> serviceInstanceConfMap = new HashMap<>();
+    public static AtomicInteger taskNum = new AtomicInteger(0);
+
     /**
      * 注册服务名称
      * @param serviceName
      */
-    public static void registerServiceName(String serviceName){
+    public static ServiceInstanceConf registerServiceName(String serviceName){
         JedisPoolUtil.redisClient().hSet(SERVICE_NAME_KEY, serviceName, getServiceNameKey(serviceName));
+        return registerServiceInstance(serviceName);
     }
 
     /**
@@ -56,7 +59,7 @@ public class ServerManagerUtil {
      * @param serviceName 服务名称
      * @return ServiceInstanceConf 服务注册信息
      */
-    public static ServiceInstanceConf registerServiceInstance(String serviceName){
+    private static ServiceInstanceConf registerServiceInstance(String serviceName){
         ServiceInstanceConf serviceInstanceConf = ServiceInstanceConf.quick(serviceName);
         String instance = getServiceInstanceKey(serviceInstanceConf);
         String key = getServiceNameKey(serviceName);
@@ -64,6 +67,16 @@ public class ServerManagerUtil {
         //默认5分钟
         //JedisPoolUtil.redisClient().expire(key, 60*5L);
         serviceInstanceConfMap.put(serviceName, serviceInstanceConf);
+        return serviceInstanceConf;
+    }
+
+    /**
+     * 获取服务实例信息
+     * @param serviceName
+     * @return
+     */
+    public static ServiceInstanceConf getServiceInstanceConf(String serviceName){
+        ServiceInstanceConf serviceInstanceConf = serviceInstanceConfMap.get(serviceName);
         return serviceInstanceConf;
     }
 
@@ -77,9 +90,10 @@ public class ServerManagerUtil {
 
     /**
      * 心跳上报
-     * @param serviceInstanceConf
+     * @param serviceName
      */
-    public static void heartbeatReport(ServiceInstanceConf serviceInstanceConf){
+    public static void heartbeatReport(String serviceName){
+        ServiceInstanceConf serviceInstanceConf = serviceInstanceConfMap.get(serviceName);
         String key = getServiceNameKey(serviceInstanceConf.getService_name());
         String instance = getServiceInstanceKey(serviceInstanceConf);
         serviceInstanceConf.setLast_time(System.currentTimeMillis()+"");
@@ -105,15 +119,16 @@ public class ServerManagerUtil {
     }
 
     /**
-     * 检查服务执行模式
+     * 检查服务执行模式(需要在外部循环调用)
      * 当前仅支持stop, suspend 这2种模式
      * stop 模式：直接停止当前服务
      * suspend 模式：暂停当前服务,等待服务恢复
      *
-     * @param serviceInstanceConf
+     * @param serviceName
      * @return 返回
      */
-    public static String checkServiceRunningMode(ServiceInstanceConf serviceInstanceConf){
+    public static String checkServiceRunningMode(String serviceName){
+        ServiceInstanceConf serviceInstanceConf = serviceInstanceConfMap.get(serviceName);
         String instance = getServiceInstanceKey(serviceInstanceConf);
 
         //获取可执行模式
@@ -126,7 +141,7 @@ public class ServerManagerUtil {
                     if(!mode.toString().equalsIgnoreCase(SERVICE_MODE_STOP)){
                         break;
                     }
-                    Object taskNum = JedisPoolUtil.redisClient().hGet(instance, SERVICE_SECOND_KEY_TASK_NUM);
+
                     if(taskNum == null || (taskNum != null && Integer.valueOf(taskNum.toString())==0) ){
                         JedisPoolUtil.redisClient().hDel(instance, SERVICE_SECOND_KEY_MODE);
                         logger.info("服务停止...");
@@ -144,8 +159,7 @@ public class ServerManagerUtil {
                 while (true){
                     try {
                         Thread.sleep(1000*10L);
-                        heartbeatReport(serviceInstanceConf);
-                        reportTaskNum(serviceInstanceConf);
+                        reportTaskNum(serviceName);
                         Object value1 = JedisPoolUtil.redisClient().hGet(instance, SERVICE_SECOND_KEY_MODE);
                         if(value1 == null || !value1.toString().equalsIgnoreCase(SERVICE_MODE_SUSPEND)){
                             suspendCount = 0;
@@ -160,7 +174,7 @@ public class ServerManagerUtil {
                         logger.error("Thread interrupted error: {}", e.getMessage(), e);
                     }
                 }
-                return checkServiceRunningMode(serviceInstanceConf);
+                return checkServiceRunningMode(serviceName);
             }
         }else{
             JedisPoolUtil.redisClient().hSet(instance, SERVICE_SECOND_KEY_MODE, SERVICE_MODE_RUN);
@@ -173,9 +187,10 @@ public class ServerManagerUtil {
 
     /**
      * 检查服务槽位,无信息默认填充
-     * @param serviceInstanceConf
+     * @param serviceName
      */
-    public static void checkServiceSlot(ServiceInstanceConf serviceInstanceConf){
+    public static void checkServiceSlot(String serviceName){
+        ServiceInstanceConf serviceInstanceConf = serviceInstanceConfMap.get(serviceName);
         String instance = getServiceInstanceKey(serviceInstanceConf);
         Object slot = JedisPoolUtil.redisClient().hGet(instance, SERVICE_SECOND_KEY_SLOT);
         if(slot == null){
@@ -188,7 +203,8 @@ public class ServerManagerUtil {
         JedisPoolUtil.redisClient().expire(instaceId, 60*1L);
     }
 
-    public static void reportTaskNum(ServiceInstanceConf serviceInstanceConf){
+    public static void reportTaskNum(String serviceName){
+        ServiceInstanceConf serviceInstanceConf = serviceInstanceConfMap.get(serviceName);
         String instance = getServiceInstanceKey(serviceInstanceConf);
         JedisPoolUtil.redisClient().hSet(instance, SERVICE_SECOND_KEY_TASK_NUM, serviceInstanceConf.atomicInteger.toString());
         JedisPoolUtil.redisClient().expire(instance, 60*1L);
@@ -297,6 +313,7 @@ public class ServerManagerUtil {
             serviceInstanceConf.setHost(address);
             serviceInstanceConf.setPid(pid);
             serviceInstanceConf.setRegister_time(System.currentTimeMillis()+"");
+            serviceInstanceConf.setAtomicInteger(taskNum);
 
             return serviceInstanceConf;
         }

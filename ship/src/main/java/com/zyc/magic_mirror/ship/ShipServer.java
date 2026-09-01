@@ -57,10 +57,9 @@ public class ShipServer {
             // 初始化服务注册
             String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
             ServerManagerUtil.registerServiceName(serviceName);
-            ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceInstance(serviceName);
-            
+
             // 初始化业务组件
-            initBusinessComponents(ConfigUtil.getConfig(), serviceInstanceConf);
+            initBusinessComponents(ConfigUtil.getConfig());
             
             // 启动HTTP服务器
             startHttpServer(ConfigUtil.getConfig());
@@ -95,7 +94,7 @@ public class ShipServer {
     /**
      * 初始化业务组件
      */
-    private static void initBusinessComponents(Properties properties, ServerManagerUtil.ServiceInstanceConf serviceInstanceConf) throws InvocationTargetException, InstantiationException, IllegalAccessException, NoSuchMethodException {
+    private static void initBusinessComponents(Properties properties) throws InvocationTargetException, InstantiationException, IllegalAccessException, NoSuchMethodException {
         // 初始化RQueue
         initRQueue(properties);
         
@@ -110,7 +109,7 @@ public class ShipServer {
         initDisruptor(properties);
         
         // 启动日志消费
-        consumerLog(serviceInstanceConf);
+        consumerLog();
         
         // 执行初始化优化
         optimize();
@@ -212,15 +211,16 @@ public class ShipServer {
      * 经营/风控 实时日志记录
      * 当前功能未实现,只是做一个消费逻辑,后续可扩展
      */
-    public static void consumerLog(ServerManagerUtil.ServiceInstanceConf serviceInstanceConf) {
+    public static void consumerLog() {
         Runnable task = () -> {
             while (true) {
                 try {
                     LogIdUtil.generateAndSet();
                     // 更新服务实例信息
-                    ServerManagerUtil.registerServiceInstance(serviceInstanceConf.getService_name());
-                    ServerManagerUtil.heartbeatReport(serviceInstanceConf);
-                    ServerManagerUtil.checkServiceRunningMode(serviceInstanceConf);
+                    String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
+                    ServerManagerUtil.getServiceInstanceConf(serviceName);
+                    ServerManagerUtil.heartbeatReport(serviceName);
+                    ServerManagerUtil.checkServiceRunningMode(serviceName);
 
                     // 处理风控日志
                     processRiskLogs();

@@ -44,8 +44,8 @@ public class PluginServer {
             
             // 注册服务
             String serviceName = ConfigUtil.get(ConfigUtil.SERVICE_NAME);
-            AtomicInteger taskCount = new AtomicInteger(0);
-            String instanceId = registerService(serviceName, ConfigUtil.getConfig(), taskCount);
+
+            String instanceId = registerService(serviceName, ConfigUtil.getConfig());
             
             // 初始化任务队列和线程池
             int taskLimit = Integer.parseInt(ConfigUtil.get(ConfigUtil.TASK_MAX_NUM, String.valueOf(DEFAULT_TASK_MAX_NUM)));
@@ -53,10 +53,10 @@ public class PluginServer {
             ThreadPoolExecutor threadPoolExecutor = initThreadPool();
             
             // 提交监控任务
-            submitMonitorTasks(threadPoolExecutor, ConfigUtil.getConfig(), taskCount);
+            submitMonitorTasks(threadPoolExecutor, ConfigUtil.getConfig());
             
             // 启动任务消费循环
-            startTaskConsumptionLoop(threadPoolExecutor, queueHandler, ConfigUtil.getConfig(), taskCount, taskLimit, instanceId);
+            startTaskConsumptionLoop(threadPoolExecutor, queueHandler, ConfigUtil.getConfig(), taskLimit, instanceId);
             
         } catch (Exception e) {
             logger.error("插件处理服务启动失败: ", e);
@@ -78,11 +78,8 @@ public class PluginServer {
     /**
      * 注册服务实例
      */
-    private static String registerService(String serviceName, Properties config, AtomicInteger taskCount) {
+    private static String registerService(String serviceName, Properties config) {
         ServerManagerUtil.registerServiceName(serviceName);
-        ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceInstance(serviceName);
-        serviceInstanceConf.setAtomicInteger(taskCount);
-        
         String slotNum = config.getProperty("task.slot.total.num", "0");
         String slot = config.getProperty("task.slot", "-1,-1");
         String instanceId = ServerManagerUtil.buildServiceInstance();
@@ -123,7 +120,7 @@ public class PluginServer {
     /**
      * 提交监控任务
      */
-    private static void submitMonitorTasks(ThreadPoolExecutor threadPoolExecutor, Properties config, AtomicInteger taskCount) {
+    private static void submitMonitorTasks(ThreadPoolExecutor threadPoolExecutor, Properties config) {
         // 提交杀死任务监控线程
         threadPoolExecutor.execute(new KillCalculateImpl(null, config));
         
@@ -136,22 +133,20 @@ public class PluginServer {
      */
     private static void startTaskConsumptionLoop(ThreadPoolExecutor threadPoolExecutor, 
                                                 QueueHandler queueHandler, 
-                                                Properties config, 
-                                                AtomicInteger taskCount, 
+                                                Properties config,
                                                 int taskLimit, 
                                                 String instanceId) throws InterruptedException {
         String serviceName = config.getProperty("service.name");
-        ServerManagerUtil.ServiceInstanceConf serviceInstanceConf = ServerManagerUtil.registerServiceInstance(serviceName);
-        serviceInstanceConf.setAtomicInteger(taskCount);
-        
+
         while (true) {
             LogIdUtil.generateAndSet();
             // 服务注册和心跳报告
-            ServerManagerUtil.heartbeatReport(serviceInstanceConf);
-            ServerManagerUtil.reportTaskNum(serviceInstanceConf);
-            ServerManagerUtil.checkServiceRunningMode(serviceInstanceConf);
-            ServerManagerUtil.checkServiceSlot(serviceInstanceConf);
-            
+            ServerManagerUtil.heartbeatReport(serviceName);
+            ServerManagerUtil.reportTaskNum(serviceName);
+            ServerManagerUtil.checkServiceRunningMode(serviceName);
+            ServerManagerUtil.checkServiceSlot(serviceName);
+
+            AtomicInteger taskCount = ServerManagerUtil.taskNum;
             // 检查任务数量限制
             if (taskCount.get() > taskLimit) {
                 Thread.sleep(1000);
@@ -183,8 +178,8 @@ public class PluginServer {
      * 处理单个任务
      */
     private static void handleTask(QueueHandler queueHandler, 
-                                  ThreadPoolExecutor threadPoolExecutor, 
-                                  AtomicInteger taskCount, 
+                                  ThreadPoolExecutor threadPoolExecutor,
+                                  AtomicInteger taskCount,
                                   String instanceId) {
         Map<String, Object> taskData = queueHandler.handler();
         if (taskData == null) {
