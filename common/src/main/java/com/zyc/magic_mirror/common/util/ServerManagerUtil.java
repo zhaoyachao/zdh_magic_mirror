@@ -80,11 +80,11 @@ public class ServerManagerUtil {
         return serviceInstanceConf;
     }
 
-    public static String getServiceNameKey(String serviceName){
+    private static String getServiceNameKey(String serviceName){
         return SERVICE_INSTANCE_KEY+serviceName;
     }
 
-    public static String getServiceInstanceKey(ServiceInstanceConf serviceInstanceConf){
+    private static String getServiceInstanceKey(ServiceInstanceConf serviceInstanceConf){
         return serviceInstanceConf.getHost()+"_"+serviceInstanceConf.getPid();
     }
 
