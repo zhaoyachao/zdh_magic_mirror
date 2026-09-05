@@ -4,8 +4,7 @@ import com.mongodb.client.MongoCollection;
 import com.zyc.magic_mirror.common.dao.ZdhLogsMapper;
 import com.zyc.magic_mirror.common.entity.ZdhLogs;
 import org.apache.ibatis.session.SqlSession;
-import org.apache.log4j.Level;
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
@@ -69,11 +68,11 @@ public class LogUtil {
         StackTraceElement caller = getCaller();
         // 空堆栈处理
         if (caller == null) {
-            return Logger.getLogger(LogUtil.class);
+            return LoggerFactory.getLogger(LogUtil.class);
         }
 
         // 取出被调用对象的类名，并构造一个Logger对象返回
-        return Logger.getLogger(caller.getClassName());
+        return LoggerFactory.getLogger(caller.getClassName());
     }
 
 
@@ -177,37 +176,37 @@ public class LogUtil {
     }
 
     public static void error(String job_id,String task_logs_id, Exception e){
-        log().log(LogUtil.class.getName(), Level.ERROR, e.getMessage(), e);
+        log().error(LogUtil.class.getName(), e.getMessage(), e);
         ZdhLogs zdhLogs=getZdhLogs("ERROR", job_id, task_logs_id, getExceptionMessage(e));
         send(zdhLogs);
     }
 
     public static void error(String job_id,String task_logs_id, String msg){
-        log().log(LogUtil.class.getName(), Level.ERROR, msg, null);
+        log().error(msg);
         ZdhLogs zdhLogs=getZdhLogs("ERROR", job_id, task_logs_id, msg);
         send(zdhLogs);
     }
 
     public static void info(String job_id,String task_logs_id, String msg){
-        log().log(LogUtil.class.getName(), Level.INFO, msg, null);
+        log().info(msg);
         ZdhLogs zdhLogs=getZdhLogs("INFO", job_id, task_logs_id, msg);
         send(zdhLogs);
     }
 
     public static void warn(String job_id,String task_logs_id, String msg){
-        log().log(LogUtil.class.getName(), Level.INFO, msg, null);
+        log().warn(msg);
         ZdhLogs zdhLogs=getZdhLogs("WARN", job_id, task_logs_id, msg);
         send(zdhLogs);
     }
 
     public static void debug(String job_id,String task_logs_id, String msg){
-        log().log(LogUtil.class.getName(), Level.DEBUG, msg, null);
+        log().debug(msg);
         ZdhLogs zdhLogs=getZdhLogs("DEBUG", job_id, task_logs_id, msg);
         send(zdhLogs);
     }
 
     public static void console(String job_id,String task_logs_id, String msg){
-        log().log(LogUtil.class.getName(), Level.INFO, "策略id: "+job_id+", 策略实例id: "+task_logs_id+", "+msg, null);
+        log().info("策略id: "+job_id+", 策略实例id: "+task_logs_id+", "+msg);
     }
 
     public static ZdhLogs getZdhLogs(String level, String job_id,String task_logs_id, String msg){
