@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- 对应 log4j 的 stdout: ConsoleAppender, Threshold=INFO -->
+    <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [logId:%X{logId}] [magic_mirror:label] [%logger{1}:%line] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 对应 log4j 的 f1: DailyRollingFileAppender, Threshold=DEBUG, append=true -->
+    <appender name="f1" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>DEBUG</level>
+        </filter>
+        <file>logs/plugin.log</file>
+        <append>true</append>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- 对应 log4j DatePattern='.'yyyy-MM-dd'.log'，滚动文件名为 logs/label.log.2026-09-05.log -->
+            <fileNamePattern>logs/plugin.log.%d{yyyy-MM-dd}.log</fileNamePattern>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [logId:%X{logId}] [magic_mirror:plugin] [%logger{1}:%line] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 对应 log4j.logger.com.zyc.magic_mirror.label.dao=DEBUG,f1，additivity 默认为 true，与 log4j 行为一致 -->
+    <logger name="com.zyc.magic_mirror.plugin.dao" level="DEBUG">
+        <appender-ref ref="f1"/>
+    </logger>
+
+    <!-- 对应 log4j.rootLogger=INFO, stdout, f1 -->
+    <root level="INFO">
+        <appender-ref ref="stdout"/>
+        <appender-ref ref="f1"/>
+    </root>
+
+</configuration>
