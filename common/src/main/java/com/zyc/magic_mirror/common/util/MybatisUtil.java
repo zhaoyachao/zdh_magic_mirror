@@ -7,28 +7,46 @@ import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tk.mybatis.mapper.entity.Config;
 import tk.mybatis.mapper.mapperhelper.MapperHelper;
 
 import javax.sql.DataSource;
-import java.io.IOException;
-import java.io.Reader;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 public class MybatisUtil {
+    private static final Logger logger = LoggerFactory.getLogger(MybatisUtil.class);
 
     private static SqlSessionFactory sqlSessionFactory;
 
     private static String sqlSessionLock = "sql_session_lock";
+
+    /**
+     * 外部 conf 目录优先加载配置文件, 不存在时回退 classpath(jar 内/开发环境)
+     * 与 ConfigUtil 的 conf/application.properties 加载规则保持一致
+     */
+    private static InputStream loadConfig(String name) throws IOException {
+        File externalFile = new File("conf", name);
+        if (externalFile.exists() && externalFile.isFile()) {
+            logger.info("加载外部配置文件: {}", externalFile.getPath());
+            return new FileInputStream(externalFile);
+        }
+        logger.info("外部配置文件不存在, 回退 classpath 加载: {}", name);
+        return Resources.getResourceAsStream(name);
+    }
+
     private static SqlSessionFactory getSqlSessionFactory() throws IOException {
         if(sqlSessionFactory == null){
             synchronized (sqlSessionLock.intern()){
                 if(sqlSessionFactory == null){
                     Properties dbProps = new Properties();
-                    dbProps.load(Resources.getResourceAsStream("db.properties"));
+                    dbProps.load(loadConfig("db.properties"));
                     HikariConfig hikariConfig = new HikariConfig(dbProps);
                     DataSource dataSource = new HikariDataSource(hikariConfig);
-                    Reader reader = Resources.getResourceAsReader("mybatis.cfg.xml");
+                    Reader reader = new InputStreamReader(loadConfig("mybatis.cfg.xml"), StandardCharsets.UTF_8);
                     Configuration configuration =  new SqlSessionFactoryBuilder().build(reader).getConfiguration();
 
                     org.apache.ibatis.mapping.Environment environment = new org.apache.ibatis.mapping.Environment(
