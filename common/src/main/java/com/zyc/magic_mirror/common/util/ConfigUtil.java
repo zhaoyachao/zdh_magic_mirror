@@ -16,6 +16,7 @@ public class ConfigUtil {
     private static Properties config = new Properties();
 
     public static String ZDH_PUSHX_BASE_URL = "zdh.pushx.base.url";
+    public static String ZDH_PUSHX_SERVICE_SOURCE = "zdh.pushx.service.source";
     public static String ZDH_PUSHX_SERVICE_KEY = "zdh.pushx.service.key";
     public static String SERVICE_NAME = "service.name";
     public static String TASK_MAX_NUM = "task.max.num";

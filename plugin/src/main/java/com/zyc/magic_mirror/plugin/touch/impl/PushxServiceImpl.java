@@ -24,7 +24,7 @@ public class PushxServiceImpl implements PushxService {
         try{
             BasePushTask basePushTask = new BasePushTask();
             basePushTask.setPush_servers(pushServers);
-            basePushTask.setSource("zdh_magic_mirror");
+            basePushTask.setSource(ConfigUtil.get(ConfigUtil.ZDH_PUSHX_SERVICE_SOURCE));
             basePushTask.setTemplate_id(template_id);
             basePushTask.setAcc(account);
             basePushTask.setAcc_type(account_type);
