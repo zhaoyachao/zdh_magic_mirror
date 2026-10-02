@@ -1,11 +1,11 @@
 package com.zyc.magic_mirror.plugin.calculate.impl;
 
 import com.google.common.collect.Sets;
-import com.google.gson.Gson;
 import com.zyc.magic_mirror.common.entity.DataPipe;
 import com.zyc.magic_mirror.common.entity.InstanceType;
 import com.zyc.magic_mirror.common.groovy.GroovyFactory;
 import com.zyc.magic_mirror.common.util.Const;
+import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.common.util.LogUtil;
 import com.zyc.magic_mirror.plugin.calculate.CalculateResult;
 import org.slf4j.Logger;
@@ -102,9 +102,6 @@ public class CodeBlockCalculateImpl extends BaseCalculate{
             String is_disenable=run_jsmind_data.getOrDefault("is_disenable","false").toString();//true:禁用,false:未禁用
 
             //生成参数
-            Gson gson=new Gson();
-
-            //生成参数
             CalculateResult calculateResult = calculateResult(strategyLogInfo, strategyLogInfo.getBase_path(), run_jsmind_data, param, strategyInstanceService);
             Set<DataPipe> rs = calculateResult.getRs();
 
@@ -117,7 +114,7 @@ public class CodeBlockCalculateImpl extends BaseCalculate{
             if(is_disenable.equalsIgnoreCase("true")){
                 //禁用,不做操作
             }else{
-                LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), "代码块输入参数: "+gson.toJson(params));
+                LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), "代码块输入参数: "+ JsonUtil.formatJsonString(params));
                 String code_type=run_jsmind_data.getOrDefault("code_type", "").toString();
                 String command=run_jsmind_data.getOrDefault("command", "").toString();
                 LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), command);

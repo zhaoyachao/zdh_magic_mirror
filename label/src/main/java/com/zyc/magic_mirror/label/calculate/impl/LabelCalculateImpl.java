@@ -5,8 +5,6 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Sets;
 import com.google.common.io.ByteStreams;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.hubspot.jinjava.Jinjava;
 import com.zyc.magic_mirror.common.entity.*;
 import com.zyc.magic_mirror.common.redis.JedisPoolUtil;
@@ -212,8 +210,7 @@ public class LabelCalculateImpl extends BaseCalculate{
         Map<String, Object> commonParam = getJinJavaCommonParam();
 
         //生成参数
-        Gson gson=new Gson();
-        List<Map> rule_params = gson.fromJson(run_jsmind_data.get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+        List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
         Map<String, Object> jinJavaParam=getJinJavaParam(rule_params,labelInfo);
         jinJavaParam.putAll(commonParam);
 
@@ -262,8 +259,8 @@ public class LabelCalculateImpl extends BaseCalculate{
 
     public Set<DataPipe> onlineLabel(Map run_jsmind_data,Set<DataPipe> rs, String label_url, LabelInfo labelInfo){
         Set<DataPipe> tmp = Sets.newHashSet();
-        Gson gson=new Gson();
-        List<Map> rule_params = gson.fromJson(run_jsmind_data.get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+
+        List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
         for(DataPipe r: rs){
             Map<String, Object> result = getLabel(label_url, r.getUdata(), labelInfo.getProduct_code(), labelInfo.getLabel_code());
             for(Map param_map: rule_params){
@@ -336,7 +333,7 @@ public class LabelCalculateImpl extends BaseCalculate{
         return false;
     }
 
-    public Map<String,Object> getJinJavaParam(List<Map> rule_params,LabelInfo labelInfo) throws Exception {
+    public Map<String,Object> getJinJavaParam(List<Map<String, Object>> rule_params,LabelInfo labelInfo) throws Exception {
         Map<String, Object> jinJavaParam=new HashMap<>();
         if(rule_params != null && rule_params.size()>0){
             for(Map rule_param: rule_params){

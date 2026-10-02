@@ -1,7 +1,5 @@
 package com.zyc.magic_mirror.ship.engine.impl.executor.plugin;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.zyc.magic_mirror.common.entity.StrategyInstance;
 import com.zyc.magic_mirror.common.util.HttpUtil;
 import com.zyc.magic_mirror.common.util.JsonUtil;
@@ -41,8 +39,8 @@ public class HttpPlugin implements Plugin{
     @Override
     public boolean execute() throws Exception {
         try{
-            Gson gson=new Gson();
-            List<Map> rule_params = gson.fromJson((run_jsmind_data).get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+
+            List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap((run_jsmind_data).get("rule_param").toString());
 
             Properties props = new Properties();
 

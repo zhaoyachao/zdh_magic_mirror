@@ -1,8 +1,6 @@
 package com.zyc.magic_mirror.plugin.calculate.impl;
 
 import com.google.common.collect.Sets;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.zyc.magic_mirror.common.entity.DataPipe;
 import com.zyc.magic_mirror.common.entity.PluginInfo;
 import com.zyc.magic_mirror.common.plugin.PluginParam;
@@ -110,8 +108,7 @@ public class PluginCalculateImpl extends BaseCalculate {
 
 
             //生成参数
-            Gson gson=new Gson();
-            List<Map> rule_params = gson.fromJson(run_jsmind_data.get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+            List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
 
 
             Map<String,Object> params = getJinJavaCommonParam();

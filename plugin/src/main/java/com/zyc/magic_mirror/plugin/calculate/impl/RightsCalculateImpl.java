@@ -1,11 +1,10 @@
 package com.zyc.magic_mirror.plugin.calculate.impl;
 
 import com.google.common.collect.Sets;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.zyc.magic_mirror.common.entity.DataPipe;
 import com.zyc.magic_mirror.common.util.Const;
 import com.zyc.magic_mirror.common.util.DateUtil;
+import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.common.util.LogUtil;
 import com.zyc.magic_mirror.plugin.calculate.CalculateResult;
 import org.slf4j.Logger;
@@ -108,8 +107,7 @@ public class RightsCalculateImpl extends BaseCalculate implements Runnable {
             String base_path=strategyLogInfo.getBase_path();
 
             //生成参数
-            Gson gson=new Gson();
-            List<Map> rights_param = gson.fromJson(rights_param_str, new TypeToken<List<Map>>(){}.getType());
+            List<Map<String, Object>> rights_param = JsonUtil.toJavaListMap(rights_param_str);
 
             CalculateResult calculateResult = calculateResult(strategyLogInfo,base_path, run_jsmind_data, param, strategyInstanceService);
             Set<DataPipe> rs = calculateResult.getRs();

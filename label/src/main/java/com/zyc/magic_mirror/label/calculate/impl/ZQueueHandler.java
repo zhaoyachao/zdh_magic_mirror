@@ -1,7 +1,7 @@
 package com.zyc.magic_mirror.label.calculate.impl;
 
-import com.google.gson.Gson;
 import com.zyc.magic_mirror.common.queue.QueueHandler;
+import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.rqueue.RQueueManager;
 
 import java.util.Map;
@@ -21,10 +21,9 @@ public class ZQueueHandler implements QueueHandler {
             Object o= RQueueManager.getRQueueClient(queueName).poll();
             if(o != null) {
                 //可在此处处理数据
-                Gson gson = new Gson();
                 //此处需要字符串转换,因2次json导致json串转换2次,解析异常
 
-                Map m = gson.fromJson(o.toString(), Map.class);
+                Map<String, Object> m = JsonUtil.toJavaMap(o.toString());
                 return m;
             }else{
                 return null;

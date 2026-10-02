@@ -1,8 +1,6 @@
 package com.zyc.magic_mirror.ship.engine.impl.executor;
 
 import cn.hutool.core.util.ArrayUtil;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.hubspot.jinjava.Jinjava;
 import com.zyc.magic_mirror.common.entity.FunctionInfo;
 import com.zyc.magic_mirror.common.groovy.GroovyFactory;
@@ -33,8 +31,7 @@ public class FunctionExecutor extends BaseExecutor{
             String return_value_type = run_jsmind_data.getOrDefault("return_value_type", "string").toString();
             String return_operate = run_jsmind_data.getOrDefault("return_operate", "").toString();
             String return_operate_value = run_jsmind_data.getOrDefault("return_operate_value", "").toString();
-            Gson gson=new Gson();
-            List<Map> rule_params = gson.fromJson(run_jsmind_data.get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+            List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
 
             CacheFunctionServiceImpl cacheFunctionService = new CacheFunctionServiceImpl();
             FunctionInfo functionInfo = cacheFunctionService.selectByFunctionCode(function_name);

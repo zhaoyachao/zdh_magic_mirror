@@ -2,10 +2,9 @@ package com.zyc.magic_mirror.ship.engine.impl.executor.plugin;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.hubspot.jinjava.Jinjava;
 import com.zyc.magic_mirror.common.entity.StrategyInstance;
+import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.ship.disruptor.ShipEvent;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.Redisson;
@@ -56,8 +55,7 @@ public class RedisPlugin implements Plugin{
     public boolean execute() throws ExecutionException, InterruptedException {
         RedisUtil redisUtil=null;
         try{
-            Gson gson=new Gson();
-            List<Map> rule_params = gson.fromJson((run_jsmind_data).get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+            List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap((run_jsmind_data).get("rule_param").toString());
 
             Properties props = new Properties();
 

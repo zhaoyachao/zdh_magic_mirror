@@ -4,8 +4,6 @@ import cn.hutool.core.lang.JarClassLoader;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ClassLoaderUtil;
 import com.google.common.collect.Sets;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.hubspot.jinjava.Jinjava;
 import com.zyc.magic_mirror.common.entity.DataPipe;
 import com.zyc.magic_mirror.common.entity.FunctionInfo;
@@ -110,8 +108,7 @@ public class FunctionCalculateImpl extends BaseCalculate {
 
 
             //生成参数
-            Gson gson=new Gson();
-            List<Map> rule_params = gson.fromJson(run_jsmind_data.get("rule_param").toString(), new TypeToken<List<Map>>(){}.getType());
+            List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
             String return_value_express = run_jsmind_data.getOrDefault("return_value_express", "ret").toString();
             String return_diff_enable = run_jsmind_data.getOrDefault("return_diff_enable", "false").toString();
             String return_value_type = run_jsmind_data.getOrDefault("return_value_type", "string").toString();
@@ -134,7 +131,7 @@ public class FunctionCalculateImpl extends BaseCalculate {
             if(is_disenable.equalsIgnoreCase("true")){
                 //禁用,不做操作
             }else{
-                LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), "函数规则: "+gson.toJson(params));
+                LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), "函数规则: "+JsonUtil.formatJsonString(params));
                 Jinjava jinjava=new Jinjava();
                 //获取函数信息
                 FunctionServiceImpl functionService = new FunctionServiceImpl();
