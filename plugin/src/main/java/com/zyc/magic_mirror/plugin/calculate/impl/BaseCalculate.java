@@ -67,36 +67,12 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
     }
 
     /**
-     * 检查是否开启sftp,默认不开启,如果需要开启需要重写子类checkSftp
-     * @return
-     */
-    public boolean checkSftp(){
-        return false;
-    }
-
-    /**
      * 返回存储模式
      * 当前可选择值为minio
      * @return
      */
     public String storageMode(){
         return "";
-    }
-
-    /**
-     * 获取通用bucket
-     * @return
-     */
-    public String getBucket(){
-        return "zdh-magic-mirror";
-    }
-
-    /**
-     * 获取通用region
-     * @return
-     */
-    public String getRegion(){
-        return "cn-north-1";
     }
 
     /**
@@ -667,7 +643,7 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         String download_path = dbConfig.getOrDefault("zdh_web.file.download.path", "/api/file/s/");
         List<NameValuePair> params = new ArrayList<>();
         params.add(new BasicNameValuePair("fileToken", file_token));
-        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+file_token, params);
+        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+"/"+file_token, params);
     }
 
     public void removeTask(String key){

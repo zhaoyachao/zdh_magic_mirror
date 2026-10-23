@@ -14,7 +14,6 @@ import com.zyc.magic_mirror.common.util.*;
 import com.zyc.magic_mirror.label.LabelServer;
 import com.zyc.magic_mirror.label.calculate.BaseProcessCalculate;
 import com.zyc.magic_mirror.label.service.impl.StrategyInstanceServiceImpl;
-import io.minio.MinioClient;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.NameValuePair;
@@ -26,7 +25,6 @@ import org.slf4j.LoggerFactory;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.sql.Timestamp;
 import java.util.*;
@@ -47,10 +45,6 @@ public class BaseCalculate extends BaseProcessCalculate {
     protected StrategyGroupInstanceServiceImpl strategyGroupInstanceService = new StrategyGroupInstanceServiceImpl();
     protected StrategyLogInfo strategyLogInfo;
 
-    private SFTPUtil sftpUtil;
-
-    private MinioClient minioClient;
-
     private Map<String, Object> jinJavaCommonParam = new HashMap<>();
 
     private String split = "\t";
@@ -69,34 +63,6 @@ public class BaseCalculate extends BaseProcessCalculate {
      */
     public String storageMode(){
         return "";
-    }
-
-    /**
-     * 检查是否开启sftp,默认不开启,如果需要开启需要重写子类checkSftp
-     * @return
-     */
-    public boolean checkSftp(){
-        return false;
-    }
-
-    /**
-     * 获取通用bucket
-     * @return
-     */
-    public String getBucket(){
-        return "zdh-magic-mirror";
-    }
-
-    /**
-     * 获取通用region
-     * @return
-     */
-    public String getRegion(){
-        return "cn-north-1";
-    }
-
-    public MinioClient getMinioClient(){
-        return minioClient;
     }
 
     /**
@@ -333,7 +299,7 @@ public class BaseCalculate extends BaseProcessCalculate {
         String download_path = dbConfig.getOrDefault("zdh_web.file.download.path", "/api/file/s/");
         List<NameValuePair> params = new ArrayList<>();
         params.add(new BasicNameValuePair("fileToken", file_token));
-        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+file_token, params);
+        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+"/"+file_token, params);
     }
 
     private static String removeLastComponent(String path) {

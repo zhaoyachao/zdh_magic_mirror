@@ -87,23 +87,8 @@ public class CrowdFileCalculateImpl extends BaseCalculate{
     }
 
     @Override
-    public boolean checkSftp() {
-        return Boolean.valueOf(this.dbConfig.getOrDefault("sftp.enable", "false"));
-    }
-
-    @Override
     public String storageMode() {
         return this.dbConfig.getOrDefault("storage.mode", "");
-    }
-
-    @Override
-    public String getBucket() {
-        return this.dbConfig.getOrDefault("storage.minio.bucket", super.getBucket());
-    }
-
-    @Override
-    public String getRegion() {
-        return this.dbConfig.getOrDefault("storage.minio.region", super.getRegion());
     }
 
     @Override
@@ -139,12 +124,14 @@ public class CrowdFileCalculateImpl extends BaseCalculate{
 
                 if(sftp_enable.equalsIgnoreCase("true")){
                     sftpDownload(strategyLogInfo, crowdFileInfo.getFile_name(), file_sftp_path);
-                }else if(storage_mode.equalsIgnoreCase("minio")){
-                    minioDownload(strategyLogInfo, crowdFileInfo.getFile_name(), file_sftp_path);
                 }else{
                     //本地文件
                     String local_file = local_path+"/crowd_file/"+crowdFileInfo.getFile_name();
                     Files.copy(new File(local_file), new File(file_sftp_path));
+
+                    String download_path = dbConfig.getOrDefault("zdh_web.file.download.path", "/api/file/s");
+                    String zdh_web_url = dbConfig.getOrDefault("zdh_web_url", "");
+                    HttpUtil.builder().downloadFile(zdh_web_url + download_path+"/"+crowdFileInfo.getFile_url(), null);
                 }
 
                 List<DataPipe> rows = new ArrayList<>();
@@ -185,17 +172,5 @@ public class CrowdFileCalculateImpl extends BaseCalculate{
         SFTPUtil sftpUtil=new SFTPUtil(username, password, host, port);
         //此处直接使用directory目录是有风险的,人群文件最好单独设置一个目录,不和ftp的根目录共用
         sftpUtil.download(path, fileName, saveLocalFilePath);
-    }
-
-    private void minioDownload(StrategyLogInfo strategyLogInfo, String fileName, String saveLocalFilePath) throws IOException, InvalidResponseException, InvalidKeyException, NoSuchAlgorithmException, ServerException, ErrorResponseException, XmlParserException, InsufficientDataException, InternalException {
-        MinioClient minioClient = getMinioClient();
-        String objectName = strategyLogInfo.getBase_path()+"/crowd_file/"+fileName;
-        InputStream inputStream = MinioUtil.getObject(minioClient, getBucket(), getRegion(), objectName);
-        File file = new File(saveLocalFilePath);
-
-        if(!file.getParentFile().exists()){
-            file.getParentFile().mkdirs();
-        }
-        Files.asByteSink(new File(saveLocalFilePath)).writeFrom(inputStream);
     }
 }
