@@ -113,13 +113,11 @@ public class ManualConfirmCalculateImpl extends BaseCalculate {
             String file_dir = calculateResult.getFile_dir();
             boolean check = false;
             if(is_disenable.equalsIgnoreCase("true")){
+                //手动确认
                 check=true;
             }else{
                 //读取历史done文件确认是否执行过
-                List<String> historys = readFile(strategyLogInfo.getFile_path()+"_done");
-
-                if(historys == null || historys.size() == 0){
-                    //通知用户
+                if(!run_jsmind_data.containsKey(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME)){
                     String owner = this.param.getOrDefault("owner", "").toString();
                     if(!StringUtils.isEmpty(owner) && confirm_notice_types.length > 0){
                         //根据账号查询,邮件,短信
@@ -141,14 +139,11 @@ public class ManualConfirmCalculateImpl extends BaseCalculate {
                             LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
                         }
                     }
-                    //写入标识文件,标记当前任务执行过
-                    writeFile(strategyLogInfo.getFile_path()+"_done", Sets.newHashSet(new DataPipe.Builder().udata("done").build()));
                 }else{
                     logStr = StrUtil.format("task: {}, alerady send success", strategyLogInfo.getStrategy_instance_id());
                     LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
                     check=true;
                 }
-
             }
 
             if(!check){
@@ -156,10 +151,7 @@ public class ManualConfirmCalculateImpl extends BaseCalculate {
             }
 
             if(is_disenable.equalsIgnoreCase("true")){
-
-                writeFileAndPrintLog(strategyLogInfo, rs);
-                run_jsmind_data.put("success_num",rs.size());
-                setStatusAndRunJsmindData(strategyLogInfo.getStrategy_instance_id(), Const.STATUS_FINISH, JsonUtil.formatJsonString(run_jsmind_data));
+                writeFileAndPrintLogAndUpdateStatus2Finish(strategyLogInfo, rs, Sets.newHashSet());
                 logStr = StrUtil.format("task: {}, update status finish", strategyLogInfo.getStrategy_instance_id());
                 LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
             }else{

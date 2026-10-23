@@ -14,8 +14,10 @@ import org.apache.http.client.entity.UrlEncodedFormEntity;
 import org.apache.http.client.methods.*;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.client.utils.URIBuilder;
+import org.apache.http.entity.ContentType;
 import org.apache.http.entity.BufferedHttpEntity;
 import org.apache.http.entity.StringEntity;
+import org.apache.http.entity.mime.MultipartEntityBuilder;
 import org.apache.http.impl.client.BasicCookieStore;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
@@ -26,6 +28,7 @@ import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -257,6 +260,55 @@ public class HttpUtil {
     }
 
 
+    /**
+     * 发送GET请求下载文件,返回原始字节内容
+     * @param path 请求地址
+     * @param parametersBody 查询参数,可为null
+     * @return 文件字节内容
+     * @throws Exception
+     */
+    public byte[] downloadFile(String path, List<NameValuePair> parametersBody) throws Exception {
+        URIBuilder uriBuilder = new URIBuilder(path);
+        if(parametersBody != null){
+            uriBuilder.setParameters(parametersBody);
+        }
+        String fullUrl = uriBuilder.build().toString();
+
+        long startTime = System.currentTimeMillis();
+        logger.info("HTTP请求 - Method: GET(download), URL: {}", fullUrl);
+        try {
+            HttpGet get = new HttpGet(fullUrl);
+
+            HttpClientContext context = HttpClientContext.create();
+            setCookie(context, null);
+            setHeader(get, null);
+
+            CloseableHttpClient client = httpClient;
+            if(httpClientCustom != null){
+                client = httpClientCustom;
+            }
+
+            try (CloseableHttpResponse response = client.execute(get, context)) {
+                int code = response.getStatusLine().getStatusCode();
+                if (code >= 400) {
+                    String responseBody = EntityUtils.toString(response.getEntity());
+                    String errorLog = String.format("HTTP请求失败 - URL: %s, Status: %d, Error: %s",
+                            fullUrl, code, responseBody);
+                    logger.error(errorLog);
+                    throw new Exception("HTTP请求失败，状态码: " + code + "，响应: " + responseBody);
+                }
+                byte[] bytes = EntityUtils.toByteArray(response.getEntity());
+                logger.info("HTTP响应 - URL: {}, Status: {}, Size: {} bytes, Time: {}ms",
+                        fullUrl, code, bytes.length, System.currentTimeMillis() - startTime);
+                return bytes;
+            }
+        } catch (Exception e) {
+            logger.error("HTTP请求异常 - URL: " + fullUrl + ", Time: " + (System.currentTimeMillis() - startTime) + "ms", e);
+            throw e;
+        }
+    }
+
+
     public String postRequest(String path, String mediaType, HttpEntity entity) throws Exception {
         Map<String, String> header = new HashMap<>();
         header.put("Content-Type", mediaType);
@@ -343,6 +395,61 @@ public class HttpUtil {
             long endTime = System.currentTimeMillis();
             long duration = endTime - startTime;
             logger.error("HTTP请求异常 - URL: " + path + ", Time: " + duration + "ms", e);
+            throw e;
+        }
+    }
+
+    /**
+     * POST文件上传请求(multipart/form-data)
+     * 注意: multipart不能手动设置Content-Type请求头,否则会丢失boundary;
+     * 请求体为二进制文件,不做日志打印
+     * @param path 请求地址
+     * @param file 待上传文件
+     * @param fileParamName 服务端接收文件的表单参数名
+     * @return 响应内容
+     */
+    public String postFile(String path, File file, String fileParamName) throws Exception {
+        long startTime = System.currentTimeMillis();
+        try {
+            HttpPost post = new HttpPost(path);
+            HttpEntity entity = MultipartEntityBuilder.create()
+                    .setCharset(StandardCharsets.UTF_8)
+                    .addBinaryBody(fileParamName, file, ContentType.DEFAULT_BINARY, file.getName())
+                    .build();
+            post.setEntity(entity);
+
+            // 设置请求头
+            HttpClientContext context = HttpClientContext.create();
+            setCookie(context, null);
+            setHeader(post, null);
+
+            logger.info("HTTP请求 - Method: POST(multipart), URL: {}, fileName: {}, fileSize: {}",
+                    path, file.getName(), file.length());
+
+            CloseableHttpClient client = httpClient;
+            if(httpClientCustom != null){
+                client = httpClientCustom;
+            }
+
+            try (CloseableHttpResponse response = client.execute(post, context)) {
+                int code = response.getStatusLine().getStatusCode();
+                String responseBody = EntityUtils.toString(response.getEntity());
+
+                if (code >= 400) {
+                    String errorLog = String.format("HTTP请求失败 - URL: %s, Status: %d, Error: %s",
+                            path, code, responseBody);
+                    logger.error(errorLog);
+                    throw new Exception(responseBody);
+                }
+
+                long endTime = System.currentTimeMillis();
+                logger.info("HTTP响应 - URL: {}, Status: {}, Response: {}, Time: {}ms",
+                        path, code, responseBody, endTime - startTime);
+                return responseBody;
+            }
+        } catch (Exception e) {
+            long endTime = System.currentTimeMillis();
+            logger.error("HTTP请求异常 - URL: " + path + ", Time: " + (endTime - startTime) + "ms", e);
             throw e;
         }
     }
@@ -748,6 +855,20 @@ public class HttpUtil {
          */
         public String patch(String path, List<NameValuePair> parameters) throws Exception {
             return build().patchRequest(path, parameters);
+        }
+
+        /**
+         * 执行POST文件上传请求(multipart/form-data)
+         */
+        public String postFile(String path, File file, String fileParamName) throws Exception {
+            return build().postFile(path, file, fileParamName);
+        }
+
+        /**
+         * 执行GET文件下载请求,返回原始字节内容
+         */
+        public byte[] downloadFile(String path, List<NameValuePair> parameters) throws Exception {
+            return build().downloadFile(path, parameters);
         }
     }
 

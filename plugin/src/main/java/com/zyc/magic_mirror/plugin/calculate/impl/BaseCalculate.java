@@ -19,6 +19,8 @@ import com.zyc.magic_mirror.plugin.impl.StrategyInstanceServiceImpl;
 import io.minio.MinioClient;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.NameValuePair;
+import org.apache.http.message.BasicNameValuePair;
 import org.rocksdb.RocksDB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,40 +58,12 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
     protected Map<String,String> dbConfig=new HashMap<String, String>();
     protected StrategyLogInfo strategyLogInfo;
 
-    private SFTPUtil sftpUtil;
-
-    private MinioClient minioClient;
-
     private Map<String, Object> jinJavaCommonParam = new HashMap<>();
 
     public BaseCalculate(Map<String, Object> param, AtomicInteger atomicInteger, Properties dbConfig){
         this.param=param;
         this.atomicInteger=atomicInteger;
         this.dbConfig=new HashMap<>((Map)dbConfig);
-        getSftpUtil(this.dbConfig);
-        initMinioClient(this.dbConfig);
-    }
-
-    public SFTPUtil getSftpUtil(Map<String,String> dbConfig){
-        if(!dbConfig.getOrDefault("sftp.enable", "false").equalsIgnoreCase("true")){
-            return sftpUtil;
-        }
-        String username=dbConfig.get("sftp.username");
-        String password=dbConfig.get("sftp.password");
-        String host=dbConfig.get("sftp.host");
-        int port=Integer.parseInt(dbConfig.get("sftp.port"));
-        sftpUtil=new SFTPUtil(username, password, host, port);
-        return sftpUtil;
-    }
-
-    public void initMinioClient(Map<String,String> dbConfig){
-        if(!dbConfig.getOrDefault("storage.mode", "").equalsIgnoreCase("minio")){
-            return ;
-        }
-        String ak = dbConfig.get("storage.minio.ak");
-        String sk=dbConfig.get("storage.minio.sk");
-        String endpoint=dbConfig.get("storage.minio.endpoint");
-        minioClient = MinioUtil.buildMinioClient(ak, sk, endpoint);
     }
 
     /**
@@ -410,6 +384,29 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         return f.getAbsolutePath();
     }
 
+    /**
+     * zdh_web统一上传文件实现
+     * 通过http multipart方式上传本地文件到zdh_web服务
+     * @param file_path 本地文件路径
+     * @return 文件绝对路径
+     * @throws Exception
+     */
+    public ZdhWebResponse writeWebFile(String file_path) throws Exception {
+        String zdh_web_url = dbConfig.get("zdh_web_url");
+        if(StrUtil.isBlank(zdh_web_url)){
+            throw new Exception("zdh_web_url 未配置");
+        }
+        File f=new File(file_path);
+        if(!f.exists()){
+            throw new Exception("file not found: " + file_path);
+        }
+        //上传接口路径,默认/file/upload,可通过zdh_web.file.upload.path配置
+        String upload_path = dbConfig.getOrDefault("zdh_web.file.upload.path", "/api/file/upload");
+        //multipart表单上传,服务端通过file参数接收文件,非2xx会抛出异常走重试
+        String result = HttpUtil.builder().postFile(zdh_web_url + upload_path, f, "file");
+        return JsonUtil.toJavaBean(result, ZdhWebResponse.class);
+    }
+
     private static String removeLastComponent(String path) {
         int lastIndex = path.lastIndexOf('/');
         if (lastIndex != -1) {
@@ -428,24 +425,7 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
                 return rows;
             }
         }else{
-            if(checkSftp()){
-                sftpUtil.login();
-                byte[] bytes = sftpUtil.download(file_dir, task);
-                ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
-                List<String> tmp = IOUtils.readLines(bais, "utf-8");
 
-                for (String line: tmp){
-                    DataPipe dataPipe = DataPipe.readStringSplit(line, split);
-                    if(status.equalsIgnoreCase(Const.FILE_STATUS_ALL)){
-                        rows.add(dataPipe);
-                    }else{
-                        if(dataPipe.getStatus().equalsIgnoreCase(status)){
-                            rows.add(dataPipe);
-                        }
-                    }
-                }
-                return rows;
-            }
         }
 
 
@@ -561,6 +541,7 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
 
         //失败-重试3次
         int retry = 0;
+        String file_token = file_path;
         while (true){
             try{
                 if(retry > 3){
@@ -569,12 +550,10 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
                     throw new Exception("上传ftp失败");
                 }
 
-                if(checkSftp()){
-                    writeFtpFile(file_path, sftpUtil);
-                    break;
-                }else if(storageMode().equalsIgnoreCase("minio")){
-                    //写入对象存储
-                    MinioUtil.putObject(minioClient, getBucket(), getRegion(), "application/octet-stream",file_path, file_path, null);
+                if(storageMode().equalsIgnoreCase("zdh_web")){
+                    //写入zdh_web统一上传
+                    ZdhWebResponse zdhWebResponse = writeWebFile(file_path);
+                    file_token = zdhWebResponse.getResult().getFileToken();
                     break;
                 }else{
                     break;
@@ -589,45 +568,10 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         }
         run_jsmind_data.put("success_num",rs.size());
         run_jsmind_data.put("failed_num",rs_error.size());
+        run_jsmind_data.put(Const.STRATEGY_INSTANCE_FILE_TOKEN,file_token);
         setStatusAndRunJsmindData(id, Const.STATUS_FINISH, JsonUtil.formatJsonString(run_jsmind_data));
         logStr = StrUtil.format("task: {}, update status finish", id);
         LogUtil.info(strategy_id, id, logStr);
-    }
-
-    public void writeFileAndPrintLog(StrategyLogInfo strategyLogInfo,  Set<DataPipe> rs) throws Exception {
-        String save_path = writeFile(strategyLogInfo.getFile_path(), rs);
-
-        //失败-重试3次
-        int retry = 0;
-        while (true){
-            try{
-                if(retry > 3){
-                    String logStr = StrUtil.format("task: {}, 上传ftp失败, file: {}", strategyLogInfo.getStrategy_instance_id(), save_path);
-                    LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
-                    throw new Exception("上传ftp失败");
-                }
-
-                if(checkSftp()){
-                    writeFtpFile(strategyLogInfo.getFile_path(), sftpUtil);
-                    break;
-                }else if(storageMode().equalsIgnoreCase("minio")){
-                    //写入对象存储
-                    MinioUtil.putObject(minioClient, getBucket(), getRegion(), "application/octet-stream",strategyLogInfo.getFile_path(), strategyLogInfo.getFile_path(), null);
-                    break;
-                }else{
-                    break;
-                }
-            }catch (Exception e){
-                logger.error("label server writeFileAndPrintLogAndUpdateStatus2Finish error: ", e);
-                if(retry > 3){
-                    throw e;
-                }
-                retry+=1;
-            }
-        }
-
-        String logStr = StrUtil.format("task: {}, write finish, file: {}", strategyLogInfo.getStrategy_instance_id(), save_path);
-        LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
     }
 
     /**
@@ -674,9 +618,18 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         if(cn.hutool.core.io.FileUtil.exist(file)){
             rows = FileUtil.readStringSplit(new File(file), Charset.forName("utf-8"), status, split);
         }else{
-            if(checkSftp()){
-                sftpUtil.login();
-                byte[] bytes = sftpUtil.download(file_dir, task);
+            if(storageMode().equalsIgnoreCase("zdh_web")){
+                //zdh_web统一下载,通过上游任务run_jsmind_data中的file_token下载结果文件
+                List<StrategyInstance> upstreams = strategyInstanceService.selectByIds(new String[]{task});
+                if(upstreams == null || upstreams.isEmpty() || StrUtil.isBlank(upstreams.get(0).getRun_jsmind_data())){
+                    throw new Exception("无法找到上游任务信息, task: " + task);
+                }
+                Map<String, Object> upstream_jsmind = JsonUtil.toJavaMap(upstreams.get(0).getRun_jsmind_data());
+                String file_token = upstream_jsmind.getOrDefault(Const.STRATEGY_INSTANCE_FILE_TOKEN, "").toString();
+                if(StrUtil.isBlank(file_token)){
+                    throw new Exception("上游任务file_token为空, task: " + task);
+                }
+                byte[] bytes = readWebFile(file_token);
                 ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
                 List<String> tmp = IOUtils.readLines(bais, "utf-8");
                 bais.close();
@@ -691,52 +644,30 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
                     }
                 }
 
-            }else if(storageMode().equalsIgnoreCase("minio")){
-                //minio对象存储
-                InputStream inputStream = MinioUtil.getObject(minioClient, getBucket(), getRegion(), file);
-                List<String> tmp = IOUtils.readLines(inputStream, "utf-8");
-                inputStream.close();
-                for (String line: tmp){
-                    DataPipe dataPipe = DataPipe.readStringSplit(line, split);
-                    if(status.equalsIgnoreCase(Const.FILE_STATUS_ALL)){
-                        rows.add(dataPipe);
-                    }else{
-                        if(dataPipe.getStatus().equalsIgnoreCase(status)){
-                            rows.add(dataPipe);
-                        }
-                    }
-                }
-
             }else{
-                throw new Exception("无法找到对应的数据文件, 文件路径: "+file);
+                throw new Exception("无法找到对应的数据文件");
             }
         }
         return rows;
     }
 
-    public List<String> readFile(String file_path) throws Exception {
-        List<String> rows = new ArrayList<>();
-        if(cn.hutool.core.io.FileUtil.exist(file_path)){
-            rows = FileUtil.readString(new File(file_path), Charset.forName("utf-8"));
-        }else{
-            if(checkSftp()){
-                sftpUtil.login();
-                String file_dir = cn.hutool.core.io.FileUtil.getParent(file_path, 1);
-                String file_name = cn.hutool.core.io.FileUtil.getName(file_path);
-                byte[] bytes = sftpUtil.download(file_dir, file_name);
-                ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
-                rows = IOUtils.readLines(bais, "utf-8");
-                bais.close();
-            }else if(storageMode().equalsIgnoreCase("minio")){
-                //minio对象存储
-                InputStream inputStream = MinioUtil.getObject(minioClient, getBucket(), getRegion(), file_path);
-                rows = IOUtils.readLines(inputStream, "utf-8");
-                inputStream.close();
-            }else{
-               
-            }
+    /**
+     * zdh_web统一下载文件实现
+     * 通过fileToken从zdh_web下载文件内容
+     * @param file_token 上传时返回的fileToken
+     * @return 文件字节内容
+     * @throws Exception
+     */
+    public byte[] readWebFile(String file_token) throws Exception {
+        String zdh_web_url = dbConfig.get("zdh_web_url");
+        if(StrUtil.isBlank(zdh_web_url)){
+            throw new Exception("zdh_web_url 未配置");
         }
-        return rows;
+        //下载接口路径,默认/file/download,可通过zdh_web.file.download.path配置
+        String download_path = dbConfig.getOrDefault("zdh_web.file.download.path", "/api/file/s/");
+        List<NameValuePair> params = new ArrayList<>();
+        params.add(new BasicNameValuePair("fileToken", file_token));
+        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+file_token, params);
     }
 
     public void removeTask(String key){
@@ -807,5 +738,96 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         }
         removeTask(strategyLogInfo.getStrategy_instance_id());
         logger.info("after task: {} finished", strategyLogInfo.getStrategy_instance_id());
+    }
+
+
+    public static class ZdhWebResponse {
+
+        /**
+         * 200:成功,201:失败
+         */
+        private String code;
+
+        /**
+         * 返回说明
+         */
+        private String msg;
+
+        /**
+         * 返回结果
+         */
+        private ZdhWebFileData result;
+
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
+        }
+
+        public String getMsg() {
+            return msg;
+        }
+
+        public void setMsg(String msg) {
+            this.msg = msg;
+        }
+
+        public ZdhWebFileData getResult() {
+            return result;
+        }
+
+        public void setResult(ZdhWebFileData result) {
+            this.result = result;
+        }
+    }
+
+    public static class ZdhWebFileData {
+        private String fileToken;
+        private String url;
+        private String originalName;
+        private String fileSize;
+        private String contentType;
+
+        public String getFileToken() {
+            return fileToken;
+        }
+
+        public void setFileToken(String fileToken) {
+            this.fileToken = fileToken;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public void setUrl(String url) {
+            this.url = url;
+        }
+
+        public String getOriginalName() {
+            return originalName;
+        }
+
+        public void setOriginalName(String originalName) {
+            this.originalName = originalName;
+        }
+
+        public String getFileSize() {
+            return fileSize;
+        }
+
+        public void setFileSize(String fileSize) {
+            this.fileSize = fileSize;
+        }
+
+        public String getContentType() {
+            return contentType;
+        }
+
+        public void setContentType(String contentType) {
+            this.contentType = contentType;
+        }
     }
 }
