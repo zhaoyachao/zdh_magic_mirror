@@ -377,11 +377,23 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
             throw new Exception("file not found: " + file_path);
         }
         //上传接口路径,默认/file/upload,可通过zdh_web.file.upload.path配置
-        String upload_path = dbConfig.getOrDefault("zdh_web.file.upload.path", "/api/file/upload");
+        String upload_path = ConfigUtil.get("zdh_web.file.upload.path", "/auth/api/file/upload");
         //multipart表单上传,服务端通过file参数接收文件,非2xx会抛出异常走重试
         Map<String, String> params = new HashMap<>();
         params.put("directory", "plugin");
-        String result = HttpUtil.builder().postFile(zdh_web_url + upload_path, f, "file", params);
+
+        String product_code = ConfigUtil.get("zdh_web.file.product_code");
+        String ak = ConfigUtil.get("zdh_web.file.ak");
+        String sk = ConfigUtil.get("zdh_web.file.sk");
+        String request_time = System.currentTimeMillis()/1000+"";
+        String sign = MD5Util.getMD5(product_code+ak+sk+request_time);
+
+        String result = HttpUtil.builder()
+                .header("product_code", product_code)
+                .header("ak", ak)
+                .header("request_time", request_time)
+                .header("sign", sign)
+                .postFile(zdh_web_url + upload_path, f, "file", params);
         return JsonUtil.toJavaBean(result, ZdhWebResponse.class);
     }
 
@@ -637,15 +649,25 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
      * @throws Exception
      */
     public byte[] readWebFile(String file_token) throws Exception {
-        String zdh_web_url = dbConfig.get("zdh_web_url");
+        String zdh_web_url = ConfigUtil.get("zdh_web_url");
         if(StrUtil.isBlank(zdh_web_url)){
             throw new Exception("zdh_web_url 未配置");
         }
         //下载接口路径,默认/file/download,可通过zdh_web.file.download.path配置
-        String download_path = dbConfig.getOrDefault("zdh_web.file.download.path", "/api/file/s/");
+        String download_path = ConfigUtil.get("zdh_web.file.download.path", "/auth/api/file/s/");
         List<NameValuePair> params = new ArrayList<>();
         params.add(new BasicNameValuePair("fileToken", file_token));
-        return HttpUtil.builder().downloadFile(zdh_web_url + download_path+"/"+file_token, params);
+
+        String product_code = ConfigUtil.get("zdh_web.file.product_code");
+        String ak = ConfigUtil.get("zdh_web.file.ak");
+        String sk = ConfigUtil.get("zdh_web.file.sk");
+        String request_time = System.currentTimeMillis()/1000+"";
+        String sign = MD5Util.getMD5(product_code+ak+sk+request_time);
+
+        return HttpUtil.builder().header("product_code", product_code)
+                .header("ak", ak)
+                .header("request_time", request_time)
+                .header("sign", sign).downloadFile(zdh_web_url + download_path+"/"+file_token, params);
     }
 
     public void removeTask(String key){

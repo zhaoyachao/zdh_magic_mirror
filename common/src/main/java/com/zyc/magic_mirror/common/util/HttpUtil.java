@@ -283,6 +283,33 @@ public class HttpUtil {
             setCookie(context, null);
             setHeader(get, null);
 
+            // 构建请求日志信息
+            StringBuilder requestLog = new StringBuilder("HTTP请求 - ")
+                    .append("Method: POST, ")
+                    .append("URL: ").append(path);
+
+            // 记录实际设置的请求头
+            Header[] allHeaders = get.getAllHeaders();
+            Map<String, String> actualHeaders = new HashMap<>();
+            for (Header h : allHeaders) {
+                actualHeaders.put(h.getName(), h.getValue());
+            }
+
+            if (!actualHeaders.isEmpty()) {
+                requestLog.append(", Headers: ").append(actualHeaders);
+            }
+
+            CookieStore cookieStore = context.getCookieStore();
+            if (cookieStore != null && !cookieStore.getCookies().isEmpty()) {
+                Map<String, String> actualCookies = new HashMap<>();
+                for (org.apache.http.cookie.Cookie c : cookieStore.getCookies()) {
+                    actualCookies.put(c.getName(), c.getValue());
+                }
+                requestLog.append(", Cookies: ").append(actualCookies);
+            }
+
+            logger.info( requestLog.toString());
+
             CloseableHttpClient client = httpClient;
             if(httpClientCustom != null){
                 client = httpClientCustom;
@@ -297,10 +324,15 @@ public class HttpUtil {
                     logger.error(errorLog);
                     throw new Exception("HTTP请求失败，状态码: " + code + "，响应: " + responseBody);
                 }
-                byte[] bytes = EntityUtils.toByteArray(response.getEntity());
-                logger.info("HTTP响应 - URL: {}, Status: {}, Size: {} bytes, Time: {}ms",
-                        fullUrl, code, bytes.length, System.currentTimeMillis() - startTime);
-                return bytes;
+                byte[] fileBytes = EntityUtils.toByteArray(response.getEntity());
+                // 构建响应日志信息
+                String responseLog = String.format("HTTP响应 - URL: %s, Status: %d, Response: %s",
+                        path, code, fileBytes.length);
+                long endTime = System.currentTimeMillis();
+                long duration = endTime - startTime;
+                String timedResponseLog = String.format("%s, Time: %dms", responseLog, duration);
+                logger.info(timedResponseLog);
+                return fileBytes;
             }
         } catch (Exception e) {
             logger.error("HTTP请求异常 - URL: " + fullUrl + ", Time: " + (System.currentTimeMillis() - startTime) + "ms", e);
@@ -430,8 +462,32 @@ public class HttpUtil {
             setCookie(context, null);
             setHeader(post, null);
 
-            logger.info("HTTP请求 - Method: POST(multipart), URL: {}, fileName: {}, fileSize: {}",
-                    path, file.getName(), file.length());
+            // 构建请求日志信息
+            StringBuilder requestLog = new StringBuilder("HTTP请求 - ")
+                    .append("Method: POST, ")
+                    .append("URL: ").append(path);
+
+            // 记录实际设置的请求头
+            Header[] allHeaders = post.getAllHeaders();
+            Map<String, String> actualHeaders = new HashMap<>();
+            for (Header h : allHeaders) {
+                actualHeaders.put(h.getName(), h.getValue());
+            }
+
+            if (!actualHeaders.isEmpty()) {
+                requestLog.append(", Headers: ").append(actualHeaders);
+            }
+
+            CookieStore cookieStore = context.getCookieStore();
+            if (cookieStore != null && !cookieStore.getCookies().isEmpty()) {
+                Map<String, String> actualCookies = new HashMap<>();
+                for (org.apache.http.cookie.Cookie c : cookieStore.getCookies()) {
+                    actualCookies.put(c.getName(), c.getValue());
+                }
+                requestLog.append(", Cookies: ").append(actualCookies);
+            }
+
+            logger.info( requestLog.toString());
 
             CloseableHttpClient client = httpClient;
             if(httpClientCustom != null){
@@ -442,6 +498,10 @@ public class HttpUtil {
                 int code = response.getStatusLine().getStatusCode();
                 String responseBody = EntityUtils.toString(response.getEntity());
 
+                // 构建响应日志信息
+                String responseLog = String.format("HTTP响应 - URL: %s, Status: %d, Response: %s",
+                        path, code, responseBody);
+
                 if (code >= 400) {
                     String errorLog = String.format("HTTP请求失败 - URL: %s, Status: %d, Error: %s",
                             path, code, responseBody);
@@ -450,8 +510,9 @@ public class HttpUtil {
                 }
 
                 long endTime = System.currentTimeMillis();
-                logger.info("HTTP响应 - URL: {}, Status: {}, Response: {}, Time: {}ms",
-                        path, code, responseBody, endTime - startTime);
+                long duration = endTime - startTime;
+                String timedResponseLog = String.format("%s, Time: %dms", responseLog, duration);
+                logger.info(timedResponseLog);
                 return responseBody;
             }
         } catch (Exception e) {
@@ -636,27 +697,29 @@ public class HttpUtil {
         private int connectionRequestTimeout = config.getConnectionRequestTimeout();
         private HttpHost proxy = null;
         private boolean isDefault=true;
-        /**
-         * header 和 cookie 不做缓存, 当前header 和 cookie 只做基础配置,减少工作量
-         */
+        //请求级配置,每次build随HttpUtil实例携带,不参与缓存
         private Map<String, String> headers = new HashMap<>();
         private Map<String, String> cookies = new HashMap<>();
 
-        private static Cache<String, HttpUtil> cache = CacheBuilder.newBuilder()
+        /**
+         * 连接级配置(retry/timeout/proxy)对应的CloseableHttpClient缓存,
+         * headers/cookies为请求级配置,不参与缓存,随HttpUtil实例创建
+         */
+        private static Cache<String, CloseableHttpClient> cache = CacheBuilder.newBuilder()
                 .maximumSize(10000) // 最大缓存容量（超过则按 LRU 回收）
-                .expireAfterWrite(6, TimeUnit.HOURS) // 写入后 5 秒过期
-                .expireAfterAccess(6, TimeUnit.HOURS) // 访问后 3 秒过期（优先级高于写入过期）
-                .removalListener(new RemovalListener<String, HttpUtil>() {
+                .expireAfterWrite(6, TimeUnit.HOURS) // 写入后 6 小时过期
+                .expireAfterAccess(6, TimeUnit.HOURS) // 访问后 6 小时过期
+                .removalListener(new RemovalListener<String, CloseableHttpClient>() {
 
                     @Override
-                    public void onRemoval(RemovalNotification<String, HttpUtil> removalNotification) {
+                    public void onRemoval(RemovalNotification<String, CloseableHttpClient> removalNotification) {
                         try{
-                            HttpUtil httpUtil = removalNotification.getValue();
-                            if(httpUtil != null){
-                                httpUtil.shutdownCustom();
+                            CloseableHttpClient httpClientCustom = removalNotification.getValue();
+                            if(httpClientCustom != null){
+                                httpClientCustom.close();
                             }
                         }catch (Exception e){
-                            logger.error("Http cache remove error", e);
+                            logger.error("Http client cache remove error", e);
                         }
                     }
                 })
@@ -680,33 +743,31 @@ public class HttpUtil {
 
             String cacheKey = String.format("retryCount:%s_retryInterval:%s_connectionTimeout:%s_socketTimeout:%s_connectionRequestTimeout:%s_proxy:%s", retryCount, retryInterval, connectionTimeout, socketTimeout, connectionRequestTimeout, proxy!=null?proxy.toString():"");
 
-            if(cache.getIfPresent(cacheKey) != null){
-                return cache.getIfPresent(cacheKey);
-            }
+            CloseableHttpClient httpClientCustom = cache.getIfPresent(cacheKey);
+            if(httpClientCustom == null){
+                synchronized (cacheKey.intern()){
+                    httpClientCustom = cache.getIfPresent(cacheKey);
+                    if(httpClientCustom == null){
+                        HttpRequestRetryStrategy retryStrategy = new HttpRequestRetryStrategy(
+                                retryCount, retryInterval);
 
-            synchronized (cacheKey.intern()){
-                if(cache.getIfPresent(cacheKey) != null){
-                    return cache.getIfPresent(cacheKey);
+                        httpClientCustom = HttpClients.custom()
+                                .setConnectionManager(connectionManager)
+                                .setConnectionManagerShared(true)
+                                .setRetryHandler(retryStrategy)
+                                .setProxy(proxy)
+                                .setDefaultRequestConfig(RequestConfig.custom()
+                                        .setConnectTimeout(connectionTimeout)
+                                        .setSocketTimeout(socketTimeout)
+                                        .setConnectionRequestTimeout(connectionRequestTimeout) // 从连接池获取连接的超时时间
+                                        .build())
+                                .build();
+                        cache.put(cacheKey, httpClientCustom);
+                    }
                 }
-
-                HttpRequestRetryStrategy retryStrategy = new HttpRequestRetryStrategy(
-                        retryCount, retryInterval);
-
-                CloseableHttpClient httpclientCustom = HttpClients.custom()
-                        .setConnectionManager(connectionManager)
-                        .setConnectionManagerShared(true)
-                        .setRetryHandler(retryStrategy)
-                        .setProxy(proxy)
-                        .setDefaultRequestConfig(RequestConfig.custom()
-                                .setConnectTimeout(connectionTimeout)
-                                .setSocketTimeout(socketTimeout)
-                                .setConnectionRequestTimeout(connectionRequestTimeout) // 从连接池获取连接的超时时间
-                                .build())
-                        .build();
-                HttpUtil httpUtil = new HttpUtil(httpclientCustom, headers, cookies);
-                cache.put(cacheKey, httpUtil);
             }
-            return cache.getIfPresent(cacheKey);
+            //headers/cookies为请求级配置,每次随实例携带,不参与缓存
+            return new HttpUtil(httpClientCustom, headers, cookies);
         }
 
         public Builder header(String name, String value) {
