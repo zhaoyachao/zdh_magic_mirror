@@ -279,7 +279,9 @@ public class BaseCalculate extends BaseProcessCalculate {
         //上传接口路径,默认/file/upload,可通过zdh_web.file.upload.path配置
         String upload_path = dbConfig.getOrDefault("zdh_web.file.upload.path", "/api/file/upload");
         //multipart表单上传,服务端通过file参数接收文件,非2xx会抛出异常走重试
-        String result = HttpUtil.builder().postFile(zdh_web_url + upload_path, f, "file");
+        Map<String, String> params = new HashMap<>();
+        params.put("directory", "label");
+        String result = HttpUtil.builder().postFile(zdh_web_url + upload_path, f, "file", params);
         return JsonUtil.toJavaBean(result, ZdhWebResponse.class);
     }
 

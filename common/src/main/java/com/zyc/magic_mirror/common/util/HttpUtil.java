@@ -408,14 +408,21 @@ public class HttpUtil {
      * @param fileParamName 服务端接收文件的表单参数名
      * @return 响应内容
      */
-    public String postFile(String path, File file, String fileParamName) throws Exception {
+    public String postFile(String path, File file, String fileParamName, Map<String, String> params) throws Exception {
         long startTime = System.currentTimeMillis();
         try {
             HttpPost post = new HttpPost(path);
-            HttpEntity entity = MultipartEntityBuilder.create()
+            MultipartEntityBuilder builder= MultipartEntityBuilder.create()
                     .setCharset(StandardCharsets.UTF_8)
-                    .addBinaryBody(fileParamName, file, ContentType.DEFAULT_BINARY, file.getName())
-                    .build();
+                    .addBinaryBody(fileParamName, file, ContentType.DEFAULT_BINARY, file.getName());
+
+
+            if(params != null && !params.isEmpty()){
+                for(Map.Entry<String, String> entry : params.entrySet()){
+                    builder.addTextBody(entry.getKey(), entry.getValue());
+                }
+            }
+            HttpEntity entity = builder.build();
             post.setEntity(entity);
 
             // 设置请求头
@@ -860,8 +867,8 @@ public class HttpUtil {
         /**
          * 执行POST文件上传请求(multipart/form-data)
          */
-        public String postFile(String path, File file, String fileParamName) throws Exception {
-            return build().postFile(path, file, fileParamName);
+        public String postFile(String path, File file, String fileParamName, Map<String, String> params) throws Exception {
+            return build().postFile(path, file, fileParamName, params);
         }
 
         /**
