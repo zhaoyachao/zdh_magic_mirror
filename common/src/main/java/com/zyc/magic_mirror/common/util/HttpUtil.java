@@ -109,7 +109,7 @@ public class HttpUtil {
 
             httpClient = HttpClients.custom()
                     .setConnectionManager(connectionManager)
-                    .setConnectionManagerShared(true)  // ✅ 核心修复
+                    .setConnectionManagerShared(true)  // 核心修复
                     // 后台定时清理过期与空闲连接, 防止对端已关闭的半开连接被复用导致NoHttpResponseException
                     .evictExpiredConnections()
                     .evictIdleConnections(config.getEvictIdleTime(), TimeUnit.MILLISECONDS)
@@ -793,7 +793,7 @@ public class HttpUtil {
 
                         httpClientCustom = HttpClients.custom()
                                 .setConnectionManager(connectionManager)
-                                .setConnectionManagerShared(true)  // ✅ 核心修复
+                                .setConnectionManagerShared(true)  // 核心修复
                                 // 后台定时清理过期与空闲连接, 防止对端已关闭的半开连接被复用导致NoHttpResponseException
                                 .evictExpiredConnections()
                                 .evictIdleConnections(config.getEvictIdleTime(), TimeUnit.MILLISECONDS)
