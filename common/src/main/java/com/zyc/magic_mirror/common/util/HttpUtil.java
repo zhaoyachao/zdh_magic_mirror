@@ -49,6 +49,24 @@ public class HttpUtil {
     private Map<String, String> cookieCustom = new HashMap<>();
     private Map<String, String> headersCustom = new HashMap<>();
 
+    /** 请求体日志最大长度, 超出截断, 防止大报文刷爆日志 */
+    private static final int BODY_LOG_MAX_LENGTH = 20480;
+
+    /**
+     * 判断是否文本类Content-Type, 仅文本报文才打印body日志
+     * 未声明类型时默认按文本处理(如未显式设置Content-Type的StringEntity)
+     */
+    private static boolean isTextContentType(String contentType) {
+        if (contentType == null || contentType.isEmpty()) {
+            return true;
+        }
+        String lower = contentType.toLowerCase();
+        return lower.startsWith("text/")
+                || lower.contains("json")
+                || lower.contains("xml")
+                || lower.contains("x-www-form-urlencoded");
+    }
+
     public HttpUtil() {
 
     }
@@ -91,6 +109,10 @@ public class HttpUtil {
 
             httpClient = HttpClients.custom()
                     .setConnectionManager(connectionManager)
+                    .setConnectionManagerShared(true)  // ✅ 核心修复
+                    // 后台定时清理过期与空闲连接, 防止对端已关闭的半开连接被复用导致NoHttpResponseException
+                    .evictExpiredConnections()
+                    .evictIdleConnections(config.getEvictIdleTime(), TimeUnit.MILLISECONDS)
                     .setRetryHandler(retryStrategy)
                     .setDefaultRequestConfig(RequestConfig.custom()
                             .setConnectTimeout(config.getConnectionTimeout())
@@ -385,10 +407,19 @@ public class HttpUtil {
 
             // 记录请求体内容
             try {
-                if (entity != null) {
-                    BufferedHttpEntity bufferedEntity = new BufferedHttpEntity(entity);
-                    String content = EntityUtils.toString(bufferedEntity);
-                    requestLog.append(", Body: ").append(content);
+                // 仍不可重复的entity(长度未知或超过缓冲上限), 读取会耗尽流导致发送空body, 跳过日志
+                if (entity != null && entity.isRepeatable()) {
+                    String contentType = entity.getContentType() == null ? "" : entity.getContentType().getValue();
+                    // 仅文本类报文打日志, 二进制(multipart/octet-stream/image/pdf等)打日志是乱码且导致日志膨胀
+                    if (isTextContentType(contentType)) {
+                        BufferedHttpEntity bufferedEntity = new BufferedHttpEntity(entity);
+                        String content = EntityUtils.toString(bufferedEntity, StandardCharsets.UTF_8);
+                        // 截断超长报文, 防止大内容刷爆日志
+                        if (content.length() > BODY_LOG_MAX_LENGTH) {
+                            content = content.substring(0, BODY_LOG_MAX_LENGTH) + "...(截断, 总长" + content.length() + "字符)";
+                        }
+                        requestLog.append(", Body: ").append(content);
+                    }
                 }
             } catch (Exception e) {
                 logger.error("无法记录POST请求体内容", e);
@@ -564,10 +595,19 @@ public class HttpUtil {
 
             // 记录请求体内容
             try {
-                if (entity != null) {
-                    BufferedHttpEntity bufferedEntity = new BufferedHttpEntity(entity);
-                    String content = EntityUtils.toString(bufferedEntity);
-                    requestLog.append(", Body: ").append(content);
+                // 仍不可重复的entity(长度未知或超过缓冲上限), 读取会耗尽流导致发送空body, 跳过日志
+                if (entity != null && entity.isRepeatable()) {
+                    String contentType = entity.getContentType() == null ? "" : entity.getContentType().getValue();
+                    // 仅文本类报文打日志, 二进制(multipart/octet-stream/image/pdf等)打日志是乱码且导致日志膨胀
+                    if (isTextContentType(contentType)) {
+                        BufferedHttpEntity bufferedEntity = new BufferedHttpEntity(entity);
+                        String content = EntityUtils.toString(bufferedEntity, StandardCharsets.UTF_8);
+                        // 截断超长报文, 防止大内容刷爆日志
+                        if (content.length() > BODY_LOG_MAX_LENGTH) {
+                            content = content.substring(0, BODY_LOG_MAX_LENGTH) + "...(截断, 总长" + content.length() + "字符)";
+                        }
+                        requestLog.append(", Body: ").append(content);
+                    }
                 }
             } catch (Exception e) {
                 logger.error("无法记录POST请求体内容", e);
@@ -753,7 +793,10 @@ public class HttpUtil {
 
                         httpClientCustom = HttpClients.custom()
                                 .setConnectionManager(connectionManager)
-                                .setConnectionManagerShared(true)
+                                .setConnectionManagerShared(true)  // ✅ 核心修复
+                                // 后台定时清理过期与空闲连接, 防止对端已关闭的半开连接被复用导致NoHttpResponseException
+                                .evictExpiredConnections()
+                                .evictIdleConnections(config.getEvictIdleTime(), TimeUnit.MILLISECONDS)
                                 .setRetryHandler(retryStrategy)
                                 .setProxy(proxy)
                                 .setDefaultRequestConfig(RequestConfig.custom()
