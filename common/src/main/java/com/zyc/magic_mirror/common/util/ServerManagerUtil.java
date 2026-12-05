@@ -13,6 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 服务管理工具类
  * 服务注册
+ *
+ * 使用注意事项
+ *    1: checkServiceRunningMode 为检查服务是否运行中, 当服务中有很多异步处理时, 需要在处理前,检查状态 当状态为 暂停时, 此时checkServiceRunningMode内部会一直循环检
+ *    2: 当前服务管理工具 依赖redis
  */
 public class ServerManagerUtil {
 
