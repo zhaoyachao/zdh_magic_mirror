@@ -27,8 +27,8 @@ public class ConfigUtil {
     public static String LOG_MONGODB_MAX_POOL_SIZE = "log.mongodb.maxPoolSize";
     public static String LOG_MONGODB_MIN_POOL_SIZE = "log.mongodb.minPoolSize";
     public static String LOG_MONGODB_MAX_WAIT_TIME = "log.mongodb.maxWaitTime";
-    public static String FILE_PATH = "file.path";
-    public static String FILE_ROCKSDB_PATH = "file.rocksdb.path";
+    public static String BASE_FILE_PATH = "base.file.path";
+    public static String BASE_FILE_ROCKSDB_PATH = "base.file.rocksdb.path";
     public static String TASK_SLOT_TOTAL_NUM = "task.slot.total.num";
     public static String TASK_SLOT = "task.slot";
     public static String TASK_SLOT_TIMEOUT = "task.slot.timeout";

@@ -355,8 +355,8 @@ public class LabelServer {
             throw new Exception("配置信息缺失service.name参数");
         }
 
-        if (config.getProperty(ConfigUtil.FILE_PATH) == null || config.getProperty(ConfigUtil.FILE_ROCKSDB_PATH) == null) {
-            throw new Exception("配置信息缺失file.path, file.rocksdb.path参数");
+        if (config.getProperty(ConfigUtil.BASE_FILE_PATH) == null || config.getProperty(ConfigUtil.BASE_FILE_ROCKSDB_PATH) == null) {
+            throw new Exception("配置信息缺失base.file.path, base.file.rocksdb.path参数");
         }
 
         int slotNum = Integer.parseInt(config.getProperty(ConfigUtil.TASK_SLOT_TOTAL_NUM, "0"));

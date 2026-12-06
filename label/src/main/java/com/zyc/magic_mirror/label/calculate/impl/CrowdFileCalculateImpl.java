@@ -120,7 +120,7 @@ public class CrowdFileCalculateImpl extends BaseCalculate{
                 //获取人群文件,sftp
                 String sftp_enable = dbConfig.getOrDefault("sftp.enable", "");
                 String storage_mode = dbConfig.getOrDefault("storage.mode", "");
-                String local_path = dbConfig.getOrDefault("file.path", "");
+                String local_path = dbConfig.getOrDefault(ConfigUtil.BASE_FILE_PATH, "");
 
                 if(sftp_enable.equalsIgnoreCase("true")){
                     sftpDownload(strategyLogInfo, crowdFileInfo.getFile_name(), file_sftp_path);

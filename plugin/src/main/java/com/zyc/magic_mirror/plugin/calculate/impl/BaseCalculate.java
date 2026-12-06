@@ -105,8 +105,8 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         String cur_time=param.get("cur_time").toString();
         String cur_date = DateUtil.format(Timestamp.valueOf(cur_time));
 
-        String base_path=getBasePathWithCurDate(dbConfig.get("file.path"), cur_date);
-        String base_rocksdb_path=getBasePathWithCurDate(dbConfig.get("file.rocksdb.path").toString(), cur_date);
+        String base_path=getBasePathWithCurDate(dbConfig.get(ConfigUtil.BASE_FILE_PATH), cur_date);
+        String base_rocksdb_path=getBasePathWithCurDate(dbConfig.get(ConfigUtil.BASE_FILE_ROCKSDB_PATH).toString(), cur_date);
 
         String file_path=getFilePathByParam(base_path, param, dbConfig);
         String file_rocksdb_path = getRocksdbFileDirByParam(base_rocksdb_path, param, dbConfig);
@@ -125,6 +125,7 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
         strategyLogInfo.setCur_time(Timestamp.valueOf(cur_time));
         strategyLogInfo.setBase_path(base_path);
         strategyLogInfo.setFile_path(file_path);
+        strategyLogInfo.setBase_rocksdb_path(base_rocksdb_path);
         strategyLogInfo.setFile_rocksdb_path(file_rocksdb_path);
         return strategyLogInfo;
     }

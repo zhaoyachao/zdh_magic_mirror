@@ -13,14 +13,22 @@ public class StrategyLogInfo {
     private String strategy_id;
 
     /**
-     * 带有动态日期的地址
+     * 文件基础路径
+     * 所有的文件存储都在此目录之下的子目录中
      */
     private String base_path;
 
     /**
      * 本地文件写入完整路径
+     * 当前任务/策略 写入的数据文件路径 base_path/group_id/group_instance_id/streaegy_instance_id
      */
     private String file_path;
+
+    /**
+     * 文件基础路径
+     * 所有的文件存储都在此目录之下的子目录中
+     */
+    private String base_rocksdb_path;
 
     private String file_rocksdb_path;
 
@@ -84,6 +92,14 @@ public class StrategyLogInfo {
 
     public void setFile_path(String file_path) {
         this.file_path = file_path;
+    }
+
+    public String getBase_rocksdb_path() {
+        return base_rocksdb_path;
+    }
+
+    public void setBase_rocksdb_path(String base_rocksdb_path) {
+        this.base_rocksdb_path = base_rocksdb_path;
     }
 
     public String getFile_rocksdb_path() {
