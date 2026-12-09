@@ -45,5 +45,7 @@ public class Const {
     public static String LOG_TYPE_MYSQL = "mysql";
     public static String LOG_TYPE_MONGODB = "mongodb";
 
+    public static String TN_TYPE_RELATIVE="relative";
+    public static String TN_TYPE_ABSOLUTE="absolute";
 
 }

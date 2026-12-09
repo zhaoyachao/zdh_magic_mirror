@@ -4,6 +4,11 @@ import java.util.Set;
 
 public class AsyncResult {
 
+    /**
+     * true:异步, false:同步
+     */
+    private String async="false";
+
     private String task_id;
 
     private String task_ext;
@@ -28,6 +33,14 @@ public class AsyncResult {
     private String download_file_url;
 
     private Set<String> result;
+
+    public String getAsync() {
+        return async;
+    }
+
+    public void setAsync(String async) {
+        this.async = async;
+    }
 
     public String getTask_id() {
         return task_id;

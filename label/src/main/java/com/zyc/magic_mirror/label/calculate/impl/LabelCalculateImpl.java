@@ -142,15 +142,16 @@ public class LabelCalculateImpl extends BaseCalculate{
                     }
                     //判断是否异步,异步则判断 是否有结果
                     AsyncResult asyncResult = offlineLabel(is_disenable, run_jsmind_data, labelInfo, strategyLogInfo);
-                    if(run_jsmind_data.getOrDefault(Const.STRATEGY_INSTANCE_IS_ASYNC, "false").toString().equalsIgnoreCase("true")){
-                        if(asyncResult.getStatus().equalsIgnoreCase(Const.ASYNC_TASK_STATUS_FAIL)){
-                            throw new Exception("异步任务失败");
-                        }
+                    if(asyncResult.getAsync().equalsIgnoreCase("true")){
+                        //异步任务
                         if(asyncResult.getStatus().equalsIgnoreCase(Const.ASYNC_TASK_STATUS_RUNNING)){
                             run_jsmind_data.put(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, System.currentTimeMillis() + 1000 * 60 * 5);
                             setStatusAndRunJsmindData(strategyLogInfo.getStrategy_instance_id(), Const.STATUS_CHECK_DEP, JsonUtil.formatJsonString(run_jsmind_data));
                             logger.warn("task: {}, labele: {} ,async task running, please wait retry", strategyLogInfo.getStrategy_instance_id(), labelInfo.getLabel_code());
                             return ;
+                        }
+                        if(asyncResult.getStatus().equalsIgnoreCase(Const.ASYNC_TASK_STATUS_FAIL)){
+                            throw new Exception("异步任务失败");
                         }
                     }
                     rowsStr = asyncResult.getResult();
@@ -222,6 +223,7 @@ public class LabelCalculateImpl extends BaseCalculate{
                 rows = execute_sql(new_sql, dataSourcesInfo);
             }else if(engine.equalsIgnoreCase("http")){
                 AsyncResult asyncResult = async_http(dataSourcesInfo, run_jsmind_data, labelInfo);
+                asyncResult.setAsync("true");
                 return asyncResult;
             }else{
                 throw new Exception("不支持的计算引擎:"+engine);

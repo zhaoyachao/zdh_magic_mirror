@@ -1,6 +1,7 @@
 package com.zyc.magic_mirror.plugin.calculate.impl;
 
 import cn.hutool.core.util.NumberUtil;
+import com.zyc.magic_mirror.common.entity.InstanceType;
 import com.zyc.magic_mirror.common.entity.StrategyInstance;
 import com.zyc.magic_mirror.common.util.Const;
 import com.zyc.magic_mirror.common.util.LogIdUtil;
@@ -93,7 +94,10 @@ public class KillCalculateImpl extends BaseCalculate {
             try{
                 LogIdUtil.generateAndSet();
                 //获取要杀死的任务
-                List<StrategyInstance> strategyInstanceList = strategyInstanceService.selectByStatus(new String[]{"kill"}, new String[]{"rights","filter","shunt","touch","id_mapping","plugin", "manual_confirm","code_block", "tn", "function"});
+                List<StrategyInstance> strategyInstanceList = strategyInstanceService.selectByStatus(new String[]{Const.STATUS_KILL},
+                        new String[]{InstanceType.RIGHTS.getCode(),InstanceType.FILTER.getCode(),InstanceType.SHUNT.getCode()
+                                ,InstanceType.TOUCH.getCode(),InstanceType.ID_MAPPING.getCode(),InstanceType.PLUGIN.getCode(),InstanceType.MANUAL_CONFIRM.getCode()
+                                ,InstanceType.CODE_BLOCK.getCode(),InstanceType.TN.getCode(),InstanceType.FUNCTION.getCode()});
 
                 String slotStr = ServerManagerUtil.getReportSlot("");
                 String[] slots = slotStr.split(",");
@@ -123,7 +127,7 @@ public class KillCalculateImpl extends BaseCalculate {
                         }else{
                             setStatus(strategyInstance.getId(), Const.STATUS_KILLED);
                         }
-                        LogUtil.info(strategyInstance.getStrategy_id(), strategyInstance.getId(), "killed");
+                        LogUtil.info(strategyInstance.getStrategy_id(), strategyInstance.getId(), Const.STATUS_KILLED);
                     }
                 }
 

@@ -1,17 +1,23 @@
 package com.zyc.magic_mirror.plugin.calculate.impl;
 
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Sets;
+import com.hubspot.jinjava.Jinjava;
+import com.hubspot.jinjava.lib.fn.ELFunctionDefinition;
 import com.zyc.magic_mirror.common.entity.DataPipe;
+import com.zyc.magic_mirror.common.entity.StrategyInstance;
 import com.zyc.magic_mirror.common.util.Const;
 import com.zyc.magic_mirror.common.util.DateUtil;
+import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.common.util.LogUtil;
 import com.zyc.magic_mirror.plugin.calculate.CalculateResult;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-import java.util.Properties;
-import java.util.Set;
+import java.sql.Timestamp;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -90,6 +96,15 @@ public class TnCalculateImpl extends BaseCalculate implements Runnable {
             }
             String base_path=strategyLogInfo.getBase_path();
 
+            //先判断是否满足触发时间
+            String taskData = JsonUtil.formatJsonString(this.param);
+            StrategyInstance strategyInstance = JsonUtil.toJavaBean(taskData, StrategyInstance.class);
+
+            boolean isCheck = checkTnDepends(strategyInstance);
+            if(!isCheck){
+                setStatusAndRunJsmindData(strategyLogInfo.getStrategy_instance_id(), Const.STATUS_CHECK_DEP, JsonUtil.formatJsonString(run_jsmind_data));
+                return;
+            }
 
             CalculateResult calculateResult = calculateResult(strategyLogInfo, base_path, run_jsmind_data, param, strategyInstanceService);
             Set<DataPipe> rs = calculateResult.getRs();
@@ -112,6 +127,125 @@ public class TnCalculateImpl extends BaseCalculate implements Runnable {
         }finally {
 
         }
+    }
+
+    /**
+     * 检查t+n模块是否满足
+     * @param si
+     */
+    public boolean checkTnDepends(StrategyInstance si) throws Exception {
+        //1 获取对比时间类型,相对或者绝对
+        String tn_type = run_jsmind_data.getOrDefault("tn_type", "").toString();
+        String tn_unit = run_jsmind_data.getOrDefault("tn_unit", "").toString();
+        String tn_value = run_jsmind_data.getOrDefault("tn_value", "").toString();
+        if(StringUtils.isEmpty(tn_value)){
+            throw new Exception("tn模块时间参数不可为空");
+        }
+        //替换时间参数
+        Map<String, Object> jinJavaParam = getJinJavaParam(si.getCur_time());
+        Jinjava jinjava = DynamicParams();
+        tn_value = jinjava.render(tn_value, jinJavaParam);
+
+        Date currentDate = new Date();
+        if(tn_type.equalsIgnoreCase(Const.TN_TYPE_RELATIVE)){
+            //相对时间
+            Timestamp updateTime = null;
+            if(StringUtils.isEmpty(si.getPre_tasks())){
+                //throw new Exception("tn模块设置相对时间,必须有上游任务");
+                //无上游任务获取当前任务开始执行时间
+                updateTime = new Timestamp(si.getRun_time().getTime());
+            }else{
+                String parentId = si.getPre_tasks().split(",")[0];
+                List<StrategyInstance> strategyInstances = strategyInstanceService.selectByIds(new String[]{parentId});
+                if(strategyInstances == null || strategyInstances.size()==0){
+                    throw new Exception("tn模块获取上游任务异常");
+                }
+                StrategyInstance parentStrategyInstance = strategyInstances.get(0);
+                //获取上游执行完成时间
+                updateTime = parentStrategyInstance.getUpdate_time();
+            }
+
+
+            if(StringUtils.isEmpty(tn_unit)){
+                throw new Exception("tn模块设置相对时间单位为空");
+            }
+            if(!NumberUtil.isInteger(tn_value)){
+                throw new Exception("tn模块设置相对时间必须是整数");
+            }
+            Timestamp executeTime = null;
+            if(tn_unit.equalsIgnoreCase("minute")){
+                executeTime = DateUtil.addMinute(DateUtil.formatTime(updateTime), Integer.valueOf(tn_value));
+            }else if(tn_unit.equalsIgnoreCase("hour")){
+                executeTime =DateUtil.addHour(DateUtil.formatTime(updateTime), Integer.valueOf(tn_value));
+            }else if(tn_unit.equalsIgnoreCase("day")){
+                executeTime =DateUtil.addDay(DateUtil.formatTime(updateTime), Integer.valueOf(tn_value));
+            }
+
+            //此处还少一个之前/之后参数,默认当前只支持之后
+
+            if(currentDate.getTime() >= executeTime.getTime()){
+                //校验通过
+                return true;
+            }
+            if(executeTime.getTime() - System.currentTimeMillis() > 1000*60*5 ){
+                run_jsmind_data.put(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, System.currentTimeMillis()+1000*60*5);
+            }else{
+                run_jsmind_data.put(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, System.currentTimeMillis()+(executeTime.getTime() - System.currentTimeMillis()-1000));
+            }
+            si.setRun_jsmind_data(JsonUtil.formatJsonString(run_jsmind_data));
+            String logStr = StrUtil.format("task: {}, double check time: {}", strategyLogInfo.getStrategy_instance_id(), run_jsmind_data.get(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME));
+            LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
+            return false;
+
+        }else if(tn_type.equalsIgnoreCase(Const.TN_TYPE_ABSOLUTE)){
+
+            long start=0;
+            long end=0;
+            //绝对时间
+            String[] values = tn_value.split(";");
+            if(values.length == 1){
+                //起始结束一样
+                start = DateUtil.pase(values[0], DateUtil.df_time.getPattern()).getTime();
+                end = start;
+            }else if(values.length != 2){
+                throw new Exception("tn模块设置绝对时间必须设置开始和结束2个时间");
+            }else{
+                start = DateUtil.pase(values[0], DateUtil.df_time.getPattern()).getTime();
+                end = DateUtil.pase(values[1], DateUtil.df_time.getPattern()).getTime();
+            }
+
+            //只做包含校验
+            if(currentDate.getTime()>=start && currentDate.getTime()<=end){
+                return true;
+            }
+            if(start - System.currentTimeMillis() > 1000*60*5 ){
+                run_jsmind_data.put(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, System.currentTimeMillis()+1000*60*5);
+            }else{
+                run_jsmind_data.put(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, System.currentTimeMillis()+(start - System.currentTimeMillis()-1000));
+            }
+            si.setRun_jsmind_data(JsonUtil.formatJsonString(run_jsmind_data));
+            String logStr = StrUtil.format("task: {}, double check time: {}", strategyLogInfo.getStrategy_instance_id(), run_jsmind_data.get(Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME));
+            LogUtil.info(strategyLogInfo.getStrategy_id(), strategyLogInfo.getStrategy_instance_id(), logStr);
+            return false;
+        }
+        return false;
+    }
+
+    public static Jinjava DynamicParams(){
+        Jinjava jj = new Jinjava();
+
+        jj.getGlobalContext().registerFunction(new ELFunctionDefinition("", "add_day",
+                DateUtil.class, "addDay", String.class, Integer.class));
+        jj.getGlobalContext().registerFunction(new ELFunctionDefinition("", "add_hour",
+                DateUtil.class, "addHour", String.class, Integer.class));
+        jj.getGlobalContext().registerFunction(new ELFunctionDefinition("", "add_minute",
+                DateUtil.class, "addMinute", String.class, Integer.class));
+        jj.getGlobalContext().registerFunction(new ELFunctionDefinition("", "pase",
+                DateUtil.class, "pase", String.class, String.class));
+
+        String msg = "目前支持日期操作: {{add_day('2021-12-01 00:00:00', 1)}} => 2021-12-02 00:00:00 ,{{add_hour('2021-12-01 00:00:00', 1)}} => 2021-12-01 01:00:00,{{add_minute('2021-12-01 00:00:00', 1)}} => 2021-12-01 00:01:00, 更多高级函数, 可参考【系统内置参数】点击链接查看具体使用例子";
+        logger.info(msg);
+        return jj;
     }
 
 }
