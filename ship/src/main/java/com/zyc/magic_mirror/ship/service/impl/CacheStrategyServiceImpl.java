@@ -2,13 +2,14 @@ package com.zyc.magic_mirror.ship.service.impl;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.zyc.magic_mirror.common.entity.StrategyGroupInstance;
 import com.zyc.magic_mirror.common.entity.StrategyInstance;
 import com.zyc.magic_mirror.common.redis.JedisPoolUtil;
 import com.zyc.magic_mirror.common.service.impl.BaseServiceImpl;
 import com.zyc.magic_mirror.common.util.DAG;
 import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.ship.dao.StrategyGroupMapper;
-import com.zyc.magic_mirror.ship.entity.StrategyGroupInstance;
+import com.zyc.magic_mirror.ship.entity.StrategyGroupExecuteInfo;
 import com.zyc.magic_mirror.ship.service.StrategyService;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -20,10 +21,10 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
 
     private static Logger logger= LoggerFactory.getLogger(CacheStrategyServiceImpl.class);
 
-    public static Map<String,List<StrategyGroupInstance>> cache=new HashMap<>();
+    public static Map<String,List<StrategyGroupExecuteInfo>> cache=new HashMap<>();
 
     @Override
-    public List<StrategyGroupInstance> selectBySceneAndDataNode(String scene, String data_node) {
+    public List<StrategyGroupExecuteInfo> selectBySceneAndDataNode(String scene, String data_node) {
         try {
 
             if(cache.containsKey(data_node)){
@@ -73,7 +74,7 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
         //定时加载策略信息
 
         try {
-            List<Map<String,Object>> rows = executeReadOnly((sqlSession) -> {
+            List<StrategyGroupInstance> rows = executeReadOnly((sqlSession) -> {
                 StrategyGroupMapper strategyInstanceMappler = sqlSession.getMapper(StrategyGroupMapper.class);
                 return strategyInstanceMappler.selectByOnlineAndStatusDispatch();
             });
@@ -81,17 +82,18 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
 //            sqlSession= MybatisUtil.getSqlSession();
 //            StrategyGroupMapper strategyInstanceMappler = sqlSession.getMapper(StrategyGroupMapper.class);
 //            List<Map<String,Object>> rows = strategyInstanceMappler.selectByOnlineAndStatusDispatch();
-            Map<String,List<StrategyGroupInstance>> maps = new HashMap<>();
-            for(Map<String,Object> row : rows){
+            Map<String,List<StrategyGroupExecuteInfo>> maps = new HashMap<>();
+            for(StrategyGroupInstance row : rows){
                 DAG dag=new DAG();
-                StrategyGroupInstance strategyGroupInstance=new StrategyGroupInstance();
-                String group_instance_id = row.get("id").toString();
-                String group_id = row.get("strategy_group_id").toString();
-                strategyGroupInstance.setData_node(Sets.newHashSet(row.getOrDefault("data_node", "-1").toString().split(",")));
-                strategyGroupInstance.setId(group_instance_id);
-                strategyGroupInstance.setGroup_id(group_id);
+                StrategyGroupExecuteInfo strategyGroupExecuteInfo =new StrategyGroupExecuteInfo();
+                String group_instance_id = row.getId();
+                String group_id = row.getStrategy_group_id();
 
-                Map<String, Object> run_jsmind_data = JsonUtil.toJavaMap(row.get("run_jsmind_data").toString());
+                strategyGroupExecuteInfo.setData_node(Sets.newHashSet((StringUtils.isEmpty(row.getData_node())?"-1":row.getData_node()).split(",")));
+                strategyGroupExecuteInfo.setId(group_instance_id);
+                strategyGroupExecuteInfo.setGroup_id(group_id);
+
+                Map<String, Object> run_jsmind_data = JsonUtil.toJavaMap(row.getRun_jsmind_data());
                 //获取跟节点
                 List<Map<String, Object>> run_lins = (List<Map<String, Object>>)run_jsmind_data.get("run_line");
                 List<Map<String,String>> dagMap = new ArrayList<>();
@@ -107,52 +109,44 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
                 Set roots = dag.getSources();
                 Set<String> data_nodes = Sets.newHashSet();
                 Set<String> label_codes = Sets.newHashSet();
-                strategyGroupInstance.setRoot_strategys(Sets.newHashSet(roots));
-                List<Map<String,Object>> strategys = executeReadOnly((sqlSession) -> {
+                strategyGroupExecuteInfo.setRoot_strategys(Sets.newHashSet(roots));
+                List<StrategyInstance> strategys = executeReadOnly((sqlSession) -> {
                     StrategyGroupMapper strategyInstanceMappler = sqlSession.getMapper(StrategyGroupMapper.class);
                     return strategyInstanceMappler.selectStrategys(group_instance_id);
                 });
 
                 Map<String,StrategyInstance> stringStrategyMap=new HashMap<>();
-                for (Map<String,Object> stringObjectMap: strategys){
-                    StrategyInstance strategyInstance=new StrategyInstance();
-                    strategyInstance.setId(stringObjectMap.get("id").toString());
-                    strategyInstance.setStrategy_context(stringObjectMap.get("strategy_context").toString());
-                    strategyInstance.setData_node(stringObjectMap.get("data_node").toString());
-                    strategyInstance.setGroup_id(strategyGroupInstance.getGroup_id());
-                    strategyInstance.setGroup_instance_id(group_instance_id);
-                    strategyInstance.setStrategy_id(stringObjectMap.get("strategy_id").toString());
-                    strategyInstance.setInstance_type(stringObjectMap.get("instance_type").toString());
-                    Map<String, Object> run_jsmind_data_strategy = JsonUtil.toJavaMap(stringObjectMap.get("run_jsmind_data").toString());
+                for (StrategyInstance strategyInstance: strategys){
+
+                    Map<String, Object> run_jsmind_data_strategy = JsonUtil.toJavaMap(strategyInstance.getRun_jsmind_data().toString());
                     strategyInstance.setOperate(run_jsmind_data_strategy.get("operate").toString());
                     //strategyInstance.setParams(run_jsmind_data_strategy.getString("rule_param"));
-                    strategyInstance.setRun_jsmind_data(stringObjectMap.get("run_jsmind_data").toString());
                     stringStrategyMap.put(strategyInstance.getId(), strategyInstance);
                     if(roots.contains(strategyInstance.getId())){
                         data_nodes.add(strategyInstance.getData_node());
                     }
 
                     //判断是否标签类型
-                    if(stringObjectMap.get("instance_type").toString().equalsIgnoreCase("label")){
+                    if(strategyInstance.getInstance_type().equalsIgnoreCase("label")){
                         label_codes.add(run_jsmind_data_strategy.get("rule_id").toString());
                     }
                 }
-                strategyGroupInstance.setDag(dag);
-                strategyGroupInstance.setDagMap(dagMap);
-                strategyGroupInstance.setStrategyMap(stringStrategyMap);
-                strategyGroupInstance.setLabel_codes(Lists.newArrayList(label_codes));
+                strategyGroupExecuteInfo.setDag(dag);
+                strategyGroupExecuteInfo.setDagMap(dagMap);
+                strategyGroupExecuteInfo.setStrategyMap(stringStrategyMap);
+                strategyGroupExecuteInfo.setLabel_codes(Lists.newArrayList(label_codes));
                 Object small_flow_rate_map_str = JedisPoolUtil.redisClient.get("small_flow_rate_"+group_id);
                 if(small_flow_rate_map_str != null && !StringUtils.isEmpty(small_flow_rate_map_str.toString())){
                     Map<String, String> stringStringMap = JsonUtil.toJavaBean(small_flow_rate_map_str.toString(), Map.class);
                     String small_flow_rate = stringStringMap.getOrDefault(group_instance_id,"");
-                    strategyGroupInstance.setSmall_flow_rate(small_flow_rate);
+                    strategyGroupExecuteInfo.setSmall_flow_rate(small_flow_rate);
                 }
 
                 for (String data_node: data_nodes){
                     if(maps.containsKey(data_node)){
-                        maps.get(data_node).add(strategyGroupInstance);
+                        maps.get(data_node).add(strategyGroupExecuteInfo);
                     }else{
-                        maps.put(data_node, Lists.newArrayList(strategyGroupInstance));
+                        maps.put(data_node, Lists.newArrayList(strategyGroupExecuteInfo));
                     }
                 }
             }

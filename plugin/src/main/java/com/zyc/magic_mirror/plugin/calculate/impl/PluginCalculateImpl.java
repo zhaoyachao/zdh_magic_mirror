@@ -111,7 +111,7 @@ public class PluginCalculateImpl extends BaseCalculate {
             if(is_disenable.equalsIgnoreCase("true")){
                 //禁用,不做操作
             }else{
-                PluginInfo pluginInfo = pluginService.selectById(rule_id);
+                PluginInfo pluginInfo = pluginService.selectById(strategyLogInfo.getStrategyGroupInstance().getProduct_code(), rule_id);
                 PluginService pluginServiceImpl = getPluginService(rule_id);
                 //读取已经执行过的信息
                 List<DataPipe> his = readHisotryFile(file_dir, rule_id+"_"+strategyLogInfo.getStrategy_instance_id(), Const.FILE_STATUS_ALL);

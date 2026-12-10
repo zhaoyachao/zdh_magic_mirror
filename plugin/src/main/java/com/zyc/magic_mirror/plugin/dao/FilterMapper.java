@@ -9,7 +9,7 @@ import tk.mybatis.mapper.common.BaseMapper;
 public interface FilterMapper extends BaseMapper<FilterInfo> {
 
     @Select({
-            "select * from filter_info where filter_code = #{filter_code} "
+            "select * from filter_info where filter_code = #{filter_code} and product_code= #{product_code} and is_delete=0"
     })
-    public FilterInfo selectByFileCode(@Param("filter_code") String filter_code);
+    public FilterInfo selectByFileCode(@Param("product_code") String product_code, @Param("filter_code") String filter_code);
 }

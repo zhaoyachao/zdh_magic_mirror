@@ -8,6 +8,6 @@ public interface FunctionService {
 
     public List<FunctionInfo> selectAll();
 
-    public FunctionInfo selectByFunctionCode(String function_code);
+    public FunctionInfo selectByFunctionCode(String product_code, String function_code);
 
 }

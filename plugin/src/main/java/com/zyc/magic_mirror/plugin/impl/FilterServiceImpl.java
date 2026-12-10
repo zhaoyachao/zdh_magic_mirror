@@ -10,10 +10,10 @@ import org.slf4j.LoggerFactory;
 public class FilterServiceImpl extends BaseServiceImpl {
     private static Logger logger= LoggerFactory.getLogger(FilterServiceImpl.class);
 
-    public FilterInfo selectByCode(String filter_code){
+    public FilterInfo selectByCode(String product_code, String filter_code){
         return executeReadOnly(sqlSession -> {
             FilterMapper filterMapper = sqlSession.getMapper(FilterMapper.class);
-            return filterMapper.selectByFileCode(filter_code);
+            return filterMapper.selectByFileCode(product_code, filter_code);
         });
     }
 }

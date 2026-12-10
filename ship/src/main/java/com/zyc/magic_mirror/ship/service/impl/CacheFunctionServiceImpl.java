@@ -17,6 +17,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 函数相关服务
+ */
 public class CacheFunctionServiceImpl extends BaseServiceImpl implements FunctionService {
 
     private static Logger logger= LoggerFactory.getLogger(CacheFunctionServiceImpl.class);
@@ -33,11 +36,11 @@ public class CacheFunctionServiceImpl extends BaseServiceImpl implements Functio
     }
 
     @Override
-    public FunctionInfo selectByFunctionCode(String function_code) {
+    public FunctionInfo selectByFunctionCode(String product_code, String function_code) {
         try {
-
-            if(cache.containsKey(function_code)){
-                return cache.get(function_code);
+            String key = product_code+"_"+function_code;
+            if(cache.containsKey(key)){
+                return cache.get(key);
             }
             return null;
         } catch (Exception e) {
@@ -61,7 +64,8 @@ public class CacheFunctionServiceImpl extends BaseServiceImpl implements Functio
 
             Map<String,FunctionInfo> maps = new HashMap<>();
             for(FunctionInfo row : rows) {
-                maps.put(row.getFunction_name(), row);
+                String key = row.getProduct_code()+"_"+row.getFunction_name();
+                maps.put(key, row);
 
                 try{
                     String function_name = row.getFunction_name();
@@ -79,10 +83,10 @@ public class CacheFunctionServiceImpl extends BaseServiceImpl implements Functio
                             JarClassLoader jarClassLoader = JarClassLoader.loadJar(new File(function_load_path));
                             Class cls = jarClassLoader.loadClass(function_class);
                             Object clsInstance = cls.newInstance();
-                            cacheFunctionInstance.put(function_name, clsInstance);
+                            cacheFunctionInstance.put(key, clsInstance);
                         }else{
                             Object clsInstance = ClassLoaderUtil.loadClass(function_class).newInstance();
-                            cacheFunctionInstance.put(function_name, clsInstance);
+                            cacheFunctionInstance.put(key, clsInstance);
                         }
                     }
                 }catch (Exception e){

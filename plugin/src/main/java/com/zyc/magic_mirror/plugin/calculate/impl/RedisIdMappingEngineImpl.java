@@ -22,11 +22,15 @@ public class RedisIdMappingEngineImpl implements IdMappingEngine {
 
     public static Map<String, RedisConf> redisConfMap = new HashMap<>();
 
+    private String product_code;
     private String id_mapping_code;
+    private String id_mapping_key;
 
-    public RedisIdMappingEngineImpl(String id_mapping_code) throws Exception {
+    public RedisIdMappingEngineImpl(String product_code, String id_mapping_code) throws Exception {
+        this.product_code = product_code;
         this.id_mapping_code = id_mapping_code;
-        if(!redisConfMap.containsKey(id_mapping_code)){
+        this.id_mapping_key = product_code+"_"+id_mapping_code;
+        if(!redisConfMap.containsKey(id_mapping_key)){
             //检查是否有默认引擎
             if(redisConfMap.containsKey("default")){
                 return ;
@@ -37,7 +41,7 @@ public class RedisIdMappingEngineImpl implements IdMappingEngine {
 
     @Override
     public List<String> get() throws Exception {
-        RedissonClient redissonClient = redisConfMap.getOrDefault(id_mapping_code,  redisConfMap.get("default")).redisson();
+        RedissonClient redissonClient = redisConfMap.getOrDefault(id_mapping_key,  redisConfMap.get("default")).redisson();
         try{
             List<String> list = new ArrayList<>();
             //根据id_mapping_code找到对应配置
@@ -62,7 +66,7 @@ public class RedisIdMappingEngineImpl implements IdMappingEngine {
 
     @Override
     public IdMappingResult getMap(Collection<DataPipe> rs) throws Exception {
-        RedissonClient redissonClient = redisConfMap.getOrDefault(id_mapping_code,  redisConfMap.get("default")).redisson();
+        RedissonClient redissonClient = redisConfMap.getOrDefault(id_mapping_key,  redisConfMap.get("default")).redisson();
         try{
             IdMappingResult idMappingResult = new IdMappingResult();
             Set<DataPipe> id_map_rs = Sets.newHashSet();

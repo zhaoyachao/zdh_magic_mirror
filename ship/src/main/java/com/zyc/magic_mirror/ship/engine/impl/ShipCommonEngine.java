@@ -12,7 +12,7 @@ import com.zyc.magic_mirror.ship.disruptor.*;
 import com.zyc.magic_mirror.ship.engine.Engine;
 import com.zyc.magic_mirror.ship.entity.OutputParam;
 import com.zyc.magic_mirror.ship.entity.ShipCommonInputParam;
-import com.zyc.magic_mirror.ship.entity.StrategyGroupInstance;
+import com.zyc.magic_mirror.ship.entity.StrategyGroupExecuteInfo;
 import com.zyc.magic_mirror.ship.log.CommonLog;
 import com.zyc.magic_mirror.ship.log.ShipOnlineRiskLog;
 import com.zyc.magic_mirror.ship.service.StrategyService;
@@ -37,25 +37,25 @@ public class ShipCommonEngine implements Engine {
      * @param data_node
      * @return
      */
-    public List<StrategyGroupInstance> getStrategyGroups(StrategyService strategyService, String scene, String data_node){
-        List<StrategyGroupInstance> tmp = strategyService.selectBySceneAndDataNode(scene,data_node);
+    public List<StrategyGroupExecuteInfo> getStrategyGroups(StrategyService strategyService, String scene, String data_node){
+        List<StrategyGroupExecuteInfo> tmp = strategyService.selectBySceneAndDataNode(scene,data_node);
         if(tmp != null){
             return tmp;
         }
         return new ArrayList<>();
     }
 
-    public List<StrategyGroupInstance> getHitStrategyGroups(int flow,List<StrategyGroupInstance> strategy_groups, HashSet<String> allocate_strategy_group_ids){
-        List<StrategyGroupInstance> hit_strategy_groups = new ArrayList<>();
+    public List<StrategyGroupExecuteInfo> getHitStrategyGroups(int flow, List<StrategyGroupExecuteInfo> strategy_groups, HashSet<String> allocate_strategy_group_ids){
+        List<StrategyGroupExecuteInfo> hit_strategy_groups = new ArrayList<>();
         //校验分流
-        for (StrategyGroupInstance strategyGroupInstance: strategy_groups){
+        for (StrategyGroupExecuteInfo strategyGroupExecuteInfo : strategy_groups){
             CommonLog commonLog = new CommonLog();
-            commonLog.setStrategy_group_instance_id(strategyGroupInstance.getId());
+            commonLog.setStrategy_group_instance_id(strategyGroupExecuteInfo.getId());
             commonLog.setStage_code("check_flows");
             commonLog.setStatus("1");
             commonLog.setReason("success");
-            if(!StringUtils.isEmpty(strategyGroupInstance.getSmall_flow_rate())){
-                String[] flows = strategyGroupInstance.getSmall_flow_rate().split(",",2);
+            if(!StringUtils.isEmpty(strategyGroupExecuteInfo.getSmall_flow_rate())){
+                String[] flows = strategyGroupExecuteInfo.getSmall_flow_rate().split(",",2);
                 if(flows.length != 2){
                     //策略组分流{strategy_group_instance_id: ,is_hit: false, code: 1001}
                     commonLog.setReason("not hit strategy_group, flows is error");
@@ -65,11 +65,11 @@ public class ShipCommonEngine implements Engine {
                 }
                 if(flow >= Integer.valueOf(flows[0]) && flow <= Integer.valueOf(flows[1])){
                     //指定策略组id
-                    if( allocate_strategy_group_ids.size() >0 && allocate_strategy_group_ids.contains(strategyGroupInstance.getGroup_id())){
-                        hit_strategy_groups.add(strategyGroupInstance);
+                    if( allocate_strategy_group_ids.size() >0 && allocate_strategy_group_ids.contains(strategyGroupExecuteInfo.getGroup_id())){
+                        hit_strategy_groups.add(strategyGroupExecuteInfo);
                     }else{
                         commonLog.setReason("not hit strategy_group, hit flows, but allocate_strategy_group_id not equlas current group_id");
-                        hit_strategy_groups.add(strategyGroupInstance);
+                        hit_strategy_groups.add(strategyGroupExecuteInfo);
                     }
                     ShipOnlineRiskLog.info(commonLog);
                 }else{
@@ -122,7 +122,7 @@ public class ShipCommonEngine implements Engine {
      * 初始化dag图
      * @param strategy_group
      */
-    public void initDag(StrategyGroupInstance strategy_group){
+    public void initDag(StrategyGroupExecuteInfo strategy_group){
         List<Map<String,String>> dagMap = strategy_group.getDagMap();
         DAG dag = new DAG();
         for (Map<String,String> map: dagMap){
@@ -257,11 +257,11 @@ public class ShipCommonEngine implements Engine {
      * @throws InstantiationException
      * @throws IllegalAccessException
      */
-    public void executeStrategyGroups(List<StrategyGroupInstance> strategy_groups, Map<String, Object> labels, Map<String, Object> filters,
+    public void executeStrategyGroups(List<StrategyGroupExecuteInfo> strategy_groups, Map<String, Object> labels, Map<String, Object> filters,
                                       ShipCommonInputParam shipCommonInputParam, String data_node, CountDownLatch groupCountDownLatch,
                                       Map<String, ShipEvent> shipEventMap, String request_id) throws InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
 
-        for (StrategyGroupInstance strategy_group: strategy_groups) {
+        for (StrategyGroupExecuteInfo strategy_group: strategy_groups) {
 
             Map<String, ShipResult> shipResultMap = new HashMap<>();
             ShipEvent shipEvent = new ShipEvent();

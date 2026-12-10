@@ -120,7 +120,7 @@ public class FunctionCalculateImpl extends BaseCalculate {
                 Jinjava jinjava=new Jinjava();
                 //获取函数信息
                 FunctionServiceImpl functionService = new FunctionServiceImpl();
-                FunctionInfo functionInfo = functionService.selectByFunction(rule_id);
+                FunctionInfo functionInfo = functionService.selectByFunction(strategyLogInfo.getStrategyGroupInstance().getProduct_code(),rule_id);
 
                 for(DataPipe r: rs){
                     try{

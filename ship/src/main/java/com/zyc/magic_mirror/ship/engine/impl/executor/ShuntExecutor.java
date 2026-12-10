@@ -6,7 +6,7 @@ import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.ship.disruptor.ShipResult;
 import com.zyc.magic_mirror.ship.disruptor.ShipResultStatusEnum;
 import com.zyc.magic_mirror.ship.engine.impl.RiskShipResultImpl;
-import com.zyc.magic_mirror.ship.entity.StrategyGroupInstance;
+import com.zyc.magic_mirror.ship.entity.StrategyGroupExecuteInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,7 +35,7 @@ public class ShuntExecutor extends BaseExecutor{
         return shipResult;
     }
 
-    public boolean shunt(StrategyGroupInstance strategyGroup, StrategyInstance strategyInstance, String uid) throws Exception {
+    public boolean shunt(StrategyGroupExecuteInfo strategyGroup, StrategyInstance strategyInstance, String uid) throws Exception {
         try{
             Map<String, Object> jsonObject = JsonUtil.toJavaMap(strategyInstance.getRun_jsmind_data());
             String shunt_param_str=jsonObject.get("shunt_param").toString();

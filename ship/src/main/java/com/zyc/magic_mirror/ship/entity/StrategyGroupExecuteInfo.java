@@ -39,7 +39,7 @@ import java.util.Map;
  *    }
  * ]}
  */
-public class StrategyGroupInstance {
+public class StrategyGroupExecuteInfo {
 
     private String id;
     //策略基础信息

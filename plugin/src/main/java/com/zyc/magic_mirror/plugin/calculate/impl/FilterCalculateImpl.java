@@ -97,7 +97,7 @@ public class FilterCalculateImpl extends BaseCalculate{
 
             }else{
                 for (String filter_code: filter_codes){
-                    FilterInfo filterInfo = filterService.selectByCode(filter_code);
+                    FilterInfo filterInfo = filterService.selectByCode(strategyLogInfo.getStrategyGroupInstance().getProduct_code(), filter_code);
                     if(filterInfo==null){
                         throw new Exception("无法找到过滤规则信息");
                     }

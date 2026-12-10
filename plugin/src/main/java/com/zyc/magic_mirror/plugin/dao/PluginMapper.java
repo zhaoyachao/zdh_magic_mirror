@@ -9,7 +9,7 @@ import tk.mybatis.mapper.common.BaseMapper;
 public interface PluginMapper extends BaseMapper<PluginInfo> {
 
     @Select({
-            "select * from plugin_info where plugin_code = #{plugin_code} "
+            "select * from plugin_info where product_code = #{product_code} and plugin_code = #{plugin_code} and is_delete=0"
     })
-    public PluginInfo selectByPluginCode(@Param("plugin_code") String plugin_code);
+    public PluginInfo selectByPluginCode(@Param("product_code") String product_code, @Param("plugin_code") String plugin_code);
 }

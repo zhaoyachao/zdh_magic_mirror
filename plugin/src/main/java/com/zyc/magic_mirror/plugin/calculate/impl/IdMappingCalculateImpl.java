@@ -124,11 +124,11 @@ public class IdMappingCalculateImpl extends BaseCalculate {
     public IdMappingEngine readIdMappingData(String data_engine, String base_path, String id_mapping_code) throws Exception {
 
         if(data_engine.equalsIgnoreCase("file")){
-            String file_path=base_path+"/id_mapping/"+data_engine+"/"+id_mapping_code;
+            String file_path=base_path+"/id_mapping/"+strategyLogInfo.getStrategyGroupInstance().getProduct_code()+"/"+data_engine+"/"+id_mapping_code;
             FileIdMappingEngineImpl idMappingEngine = new FileIdMappingEngineImpl(file_path, id_mapping_code);
             return idMappingEngine;
         }else if(data_engine.equalsIgnoreCase("rocksdb")){
-            String file_path=base_path+"/id_mapping/"+data_engine+"/"+id_mapping_code;
+            String file_path=base_path+"/id_mapping/"+strategyLogInfo.getStrategyGroupInstance().getProduct_code()+"/"+data_engine+"/"+id_mapping_code;
             RocksDbIdMappingEngineImpl idMappingEngine = new RocksDbIdMappingEngineImpl(file_path, id_mapping_code);
             return idMappingEngine;
         }else if(data_engine.equalsIgnoreCase("jdbc")){
@@ -137,7 +137,7 @@ public class IdMappingCalculateImpl extends BaseCalculate {
 
         }else if(data_engine.equalsIgnoreCase("redis")){
             //根据id_mapping_code找到对应redis配置
-            RedisIdMappingEngineImpl idMappingEngine = new RedisIdMappingEngineImpl(id_mapping_code);
+            RedisIdMappingEngineImpl idMappingEngine = new RedisIdMappingEngineImpl(strategyLogInfo.getStrategyGroupInstance().getProduct_code(), id_mapping_code);
             return idMappingEngine;
         }
         throw new Exception("不支持的id mapping计算引擎");

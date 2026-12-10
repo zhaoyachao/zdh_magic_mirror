@@ -10,6 +10,7 @@ import com.zyc.magic_mirror.ship.disruptor.ShipResult;
 import com.zyc.magic_mirror.ship.disruptor.ShipResultStatusEnum;
 import com.zyc.magic_mirror.ship.engine.impl.RiskShipResultImpl;
 import com.zyc.magic_mirror.ship.engine.impl.ShipResutObjMapKey;
+import com.zyc.magic_mirror.ship.entity.ShipCommonInputParam;
 import com.zyc.magic_mirror.ship.service.impl.CacheFunctionServiceImpl;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -25,6 +26,7 @@ public class FunctionExecutor extends BaseExecutor{
         ShipResult shipResult = new RiskShipResultImpl();
         String tmp = ShipResultStatusEnum.ERROR.code;
         try{
+            String product_code = ((ShipCommonInputParam)shipEvent.getInputParam()).getProduct_code();
             String function_name = run_jsmind_data.get("rule_id").toString();
             String return_diff_enable = run_jsmind_data.getOrDefault("return_diff_enable", "false").toString();
             String return_value_express = run_jsmind_data.getOrDefault("return_value_express", "ret").toString();
@@ -34,7 +36,7 @@ public class FunctionExecutor extends BaseExecutor{
             List<Map<String, Object>> rule_params = JsonUtil.toJavaListMap(run_jsmind_data.get("rule_param").toString());
 
             CacheFunctionServiceImpl cacheFunctionService = new CacheFunctionServiceImpl();
-            FunctionInfo functionInfo = cacheFunctionService.selectByFunctionCode(function_name);
+            FunctionInfo functionInfo = cacheFunctionService.selectByFunctionCode(product_code, function_name);
 
             Jinjava jinjava=new Jinjava();
             Map<String, Object> objectMap = new HashMap<>();

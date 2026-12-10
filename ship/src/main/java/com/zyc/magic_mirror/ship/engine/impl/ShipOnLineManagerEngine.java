@@ -75,7 +75,7 @@ public class ShipOnLineManagerEngine extends ShipCommonEngine {
                         }
 
                         //获取需要校验的策略信息
-                        List<StrategyGroupInstance> strategy_groups = getStrategyGroups(strategyService,scene, data_node);
+                        List<StrategyGroupExecuteInfo> strategy_groups = getStrategyGroups(strategyService,scene, data_node);
 
                         String allocate_strategy_group_ids = shipCommonInputParam.getAllocate_strategy_group_ids();
                         HashSet allocate_strategy_group_id_hashset = Sets.newHashSet();
@@ -83,7 +83,7 @@ public class ShipOnLineManagerEngine extends ShipCommonEngine {
                             allocate_strategy_group_id_hashset =  Sets.newHashSet(allocate_strategy_group_ids.split(","));
                         }
                         //校验分流
-                        List<StrategyGroupInstance> hit_strategy_groups = getHitStrategyGroups(flow, strategy_groups, allocate_strategy_group_id_hashset);
+                        List<StrategyGroupExecuteInfo> hit_strategy_groups = getHitStrategyGroups(flow, strategy_groups, allocate_strategy_group_id_hashset);
 
                         logger.info("request_id: {}, data_node: {}, hit strategy_groups: {}",request_id_str, data_node, JsonUtil.formatJsonString(hit_strategy_groups));
 
