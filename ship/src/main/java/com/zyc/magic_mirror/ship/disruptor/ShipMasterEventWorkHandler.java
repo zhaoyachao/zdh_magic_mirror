@@ -39,7 +39,7 @@ public class ShipMasterEventWorkHandler implements WorkHandler<ShipEvent> {
             String dependLevel = shipEvent.getStrategyInstance().getDepend_level();
             Operate operate1 = check(operate);
             String status = ShipConst.STATUS_WAIT;
-            //增加唯一锁,防止多父节点同时触发检查
+            //分配的disruptor本身就是单线程,顺序执行,因此不会有多线程抢占问题
             status = operate1.execute(shipEvent.getStrategyInstanceId(), shipEvent.getDag(), shipEvent.getRunPath());
             Disruptor disruptor = shipEvent.getWorkerDisruptor();
             if(status.equalsIgnoreCase(ShipConst.STATUS_ERROR)){

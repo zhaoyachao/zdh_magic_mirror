@@ -90,7 +90,7 @@ public class TnExecutor extends BaseExecutor{
             //计算延迟时间差
             long delay_senond = executeTime.getTime() - current;
 
-            String queueName = "ship_tn_queue"+"_"+ DateUtil.format(executeTime, "yyyyMMddHH");
+            String queueName = "ship_tn_queue";
 
             //参数增加未来之星时间
             params.put(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, executeTime.getTime());

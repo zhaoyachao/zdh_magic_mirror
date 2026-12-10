@@ -278,7 +278,6 @@ public class ShipCommonEngine implements Engine {
             Disruptor master = DisruptorManager.getDisruptor("ship_master_"+index, 1, new ShipMasterEventWorkHandler(), Integer.valueOf(ShipConf.getProperty(ShipConf.SHIP_DISRUPTOR_MASTER_RING_NUM, "1024")));
             Disruptor worker = DisruptorManager.getDisruptor("ship_worker", 1, new ShipWorkerEventWorkHandler(), Integer.valueOf(ShipConf.getProperty(ShipConf.SHIP_DISRUPTOR_WORKER_RING_NUM, "1024")));
 
-
             shipEvent.setInputParam(shipCommonInputParam);
 
             shipEvent.setMasterDisruptor(master);
