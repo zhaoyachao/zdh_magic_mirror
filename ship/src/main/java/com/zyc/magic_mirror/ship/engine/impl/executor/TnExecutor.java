@@ -8,6 +8,7 @@ import com.zyc.magic_mirror.ship.common.Const;
 import com.zyc.magic_mirror.ship.disruptor.ShipEvent;
 import com.zyc.magic_mirror.ship.disruptor.ShipResult;
 import com.zyc.magic_mirror.ship.disruptor.ShipResultStatusEnum;
+import com.zyc.magic_mirror.ship.disruptor.ShipTnParam;
 import com.zyc.magic_mirror.ship.engine.impl.RiskShipResultImpl;
 import com.zyc.magic_mirror.ship.entity.ShipCommonInputParam;
 import com.zyc.rqueue.RQueueClient;
@@ -88,21 +89,22 @@ public class TnExecutor extends BaseExecutor{
             }
 
             //计算延迟时间差
-            long delay_senond = executeTime.getTime() - current;
+            long delay_senond = (executeTime.getTime() - current)/1000;
 
             String queueName = "ship_tn_queue";
 
             //参数增加未来之星时间
             params.put(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, executeTime.getTime());
             //获取当前执行中间结果,生成延迟队列数据
-            Map<String, Object> jsonObject = JsonUtil.toJavaMap(JsonUtil.formatJsonString(strategyInstance));
-            jsonObject.put("request_id", shipEvent.getRequestId());
-            jsonObject.put("input", JsonUtil.formatJsonString(params));
+            ((ShipCommonInputParam)shipEvent.getInputParam()).setParam(JsonUtil.formatJsonString(params));
 
+            ShipTnParam shipTnParam = new ShipTnParam();
+            shipTnParam.rebuild(shipEvent);
             //获取当前request_id
             RQueueClient<String> rQueueClient = RQueueManager.getRQueueClient(queueName, RQueueMode.DELAYEDQUEUE);
-            rQueueClient.offer(JsonUtil.formatJsonString(jsonObject), delay_senond, TimeUnit.SECONDS);
-            tmp = ShipResultStatusEnum.SUCCESS.code;
+            rQueueClient.offer(JsonUtil.formatJsonString(shipTnParam), delay_senond, TimeUnit.SECONDS);
+            logger.info("tn info: {}",JsonUtil.formatJsonString(shipTnParam));
+            tmp = ShipResultStatusEnum.SKIP.code;
             shipResult.setMessage("tn模块执行成功,待延迟队列触发(未主动实现)");
         }catch (Exception e){
             logger.error("ship excutor tn error: ", e);

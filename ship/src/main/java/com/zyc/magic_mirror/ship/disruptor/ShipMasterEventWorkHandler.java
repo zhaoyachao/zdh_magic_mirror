@@ -41,6 +41,10 @@ public class ShipMasterEventWorkHandler implements WorkHandler<ShipEvent> {
             String status = ShipConst.STATUS_WAIT;
             //分配的disruptor本身就是单线程,顺序执行,因此不会有多线程抢占问题
             status = operate1.execute(shipEvent.getStrategyInstanceId(), shipEvent.getDag(), shipEvent.getRunPath());
+            if(shipEvent.getStatus()!=null && shipEvent.getStatus().equalsIgnoreCase(ShipConst.STATUS_SKIP)){
+                status = ShipConst.STATUS_SKIP;
+            }
+
             Disruptor disruptor = shipEvent.getWorkerDisruptor();
             if(status.equalsIgnoreCase(ShipConst.STATUS_ERROR)){
                 ShipEvent shipEvent1 = reBuildShipEvent(shipEvent, shipEvent.getStrategyInstanceId());
@@ -55,6 +59,14 @@ public class ShipMasterEventWorkHandler implements WorkHandler<ShipEvent> {
             }else if(status.equalsIgnoreCase(ShipConst.STATUS_CREATE)){
                 ShipEvent shipEvent1 = reBuildShipEvent(shipEvent, shipEvent.getStrategyInstanceId());
                 shipEvent1.setStatus(ShipConst.STATUS_CREATE);
+                EventTranslator<ShipEvent> eventEventTranslator = DisruptorManager.buildByShipEvent(shipEvent1);
+                if(disruptor != null){
+                    disruptor.publishEvent(eventEventTranslator);
+                }
+            }else if(status.equalsIgnoreCase(ShipConst.STATUS_SKIP)){
+                ShipEvent shipEvent1 = reBuildShipEvent(shipEvent, shipEvent.getStrategyInstanceId());
+                shipEvent1.setStatus(ShipConst.STATUS_SKIP);
+                shipEvent1.setMsg("跳过");
                 EventTranslator<ShipEvent> eventEventTranslator = DisruptorManager.buildByShipEvent(shipEvent1);
                 if(disruptor != null){
                     disruptor.publishEvent(eventEventTranslator);

@@ -89,6 +89,8 @@ public class DisruptorManager {
                 event.setFilterValues(shipEvent.getFilterValues());
                 event.setRunParam(shipEvent.getRunParam());
 
+                event.setProduct_code(shipEvent.getProduct_code());
+                event.setDim_group(shipEvent.getDim_group());
             }
         };
     }

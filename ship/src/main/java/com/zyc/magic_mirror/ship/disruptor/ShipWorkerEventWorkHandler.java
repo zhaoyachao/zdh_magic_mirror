@@ -57,6 +57,23 @@ public class ShipWorkerEventWorkHandler implements WorkHandler<ShipEvent> {
                 shipEvent.getRunPath().put(shipEvent.getStrategyInstanceId(), shipResult.getStatus());
                 String strategyInstanceId = shipEvent.getStrategyInstanceId();
                 shipEvent.getShipResultMap().put(strategyInstanceId, shipResult);
+                //得到的结果可能是skip
+                if(shipResult.getStatus().equalsIgnoreCase(ShipConst.STATUS_SKIP)){
+                    shipEvent.setStatus(ShipConst.STATUS_SKIP);
+                }
+            }else if(shipEvent.getStatus().equalsIgnoreCase(ShipConst.STATUS_SKIP)){
+                shipEvent.getRunPath().put(shipEvent.getStrategyInstanceId(), ShipConst.STATUS_SKIP);
+
+                String strategyInstanceId = shipEvent.getStrategyInstanceId();
+                ShipResult shipResult = new RiskShipResultImpl();
+                shipResult.setStartTime(String.valueOf(DateUtil.current()));
+                shipResult.setSequence(sequence);
+                shipResult.setStatus(ShipConst.STATUS_SKIP);
+                shipResult.setStrategyInstanceId(strategyInstanceId);
+                shipResult.setStrategyName(shipEvent.getStrategyInstanceMap().get(strategyInstanceId).getStrategy_context());
+                shipResult.setEndTime(String.valueOf(DateUtil.current()));
+                shipResult.setMessage(shipEvent.getMsg());
+                shipEvent.getShipResultMap().put(strategyInstanceId, shipResult);
             }
             Set<String> childrens = shipEvent.getDag().getChildren(shipEvent.getStrategyInstanceId());
             if(childrens != null){
@@ -100,6 +117,11 @@ public class ShipWorkerEventWorkHandler implements WorkHandler<ShipEvent> {
         shipEvent1.setLabelValues(shipEvent.getLabelValues());
         shipEvent1.setFilterValues(shipEvent.getFilterValues());
         shipEvent1.setRunParam(shipEvent.getRunParam());
+        shipEvent1.setProduct_code(shipEvent.getProduct_code());
+        shipEvent1.setDim_group(shipEvent.getDim_group());
+        if(shipEvent.getStatus() != null && shipEvent.getStatus().equalsIgnoreCase(ShipConst.STATUS_SKIP)){
+            shipEvent1.setStatus(ShipConst.STATUS_SKIP);
+        }
         return shipEvent1;
     }
 

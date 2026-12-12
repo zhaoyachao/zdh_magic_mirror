@@ -37,8 +37,8 @@ public class ShipCommonEngine implements Engine {
      * @param data_node
      * @return
      */
-    public List<StrategyGroupExecuteInfo> getStrategyGroups(StrategyService strategyService, String scene, String data_node){
-        List<StrategyGroupExecuteInfo> tmp = strategyService.selectBySceneAndDataNode(scene,data_node);
+    public List<StrategyGroupExecuteInfo> getStrategyGroups(StrategyService strategyService, String scene, String product_code, String data_node){
+        List<StrategyGroupExecuteInfo> tmp = strategyService.selectBySceneAndDataNode(scene, product_code, data_node);
         if(tmp != null){
             return tmp;
         }
@@ -264,7 +264,11 @@ public class ShipCommonEngine implements Engine {
         for (StrategyGroupExecuteInfo strategy_group: strategy_groups) {
 
             Map<String, ShipResult> shipResultMap = new HashMap<>();
+
             ShipEvent shipEvent = new ShipEvent();
+
+            shipEvent.setProduct_code(strategy_group.getProduct_code());
+            shipEvent.setDim_group(strategy_group.getDim_group());
 
             shipEvent.setRequestId(request_id);
             shipEvent.setLogGroupId(SnowflakeIdWorker.getInstance().nextId());

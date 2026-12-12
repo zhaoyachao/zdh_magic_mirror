@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 @Table(name = "zdh_logs")
 public class ZdhLogs implements Serializable {
 
+    private Long id;
     private String task_logs_id;
     private String job_id;
 
@@ -15,6 +16,14 @@ public class ZdhLogs implements Serializable {
     private String msg;
 
     private String level;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
 
     public String getTask_logs_id() {
         return task_logs_id;

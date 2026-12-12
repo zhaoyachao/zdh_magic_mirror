@@ -5,7 +5,8 @@ public enum ShipResultStatusEnum {
     CREATE("create", "新建"),
     WAIT("wait", "等待检查"),
     SUCCESS("success", "执行成功"),
-    ERROR("error", "执行失败");
+    ERROR("error", "执行失败"),
+    SKIP("skip", "跳过");
 
     public String code;
 

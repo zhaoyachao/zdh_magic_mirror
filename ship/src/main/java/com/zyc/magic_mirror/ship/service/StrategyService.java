@@ -6,6 +6,6 @@ import java.util.List;
 
 public interface StrategyService {
 
-    public List<StrategyGroupExecuteInfo> selectBySceneAndDataNode(String scene, String data_node);
+    public List<StrategyGroupExecuteInfo> selectBySceneAndDataNode(String scene, String product_code, String data_node);
 
 }

@@ -75,7 +75,7 @@ public class ShipOnLineManagerEngine extends ShipCommonEngine {
                         }
 
                         //获取需要校验的策略信息
-                        List<StrategyGroupExecuteInfo> strategy_groups = getStrategyGroups(strategyService,scene, data_node);
+                        List<StrategyGroupExecuteInfo> strategy_groups = getStrategyGroups(strategyService,scene, product_code, data_node);
 
                         String allocate_strategy_group_ids = shipCommonInputParam.getAllocate_strategy_group_ids();
                         HashSet allocate_strategy_group_id_hashset = Sets.newHashSet();

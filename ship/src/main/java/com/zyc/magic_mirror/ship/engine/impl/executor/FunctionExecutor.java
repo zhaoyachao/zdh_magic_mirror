@@ -21,6 +21,7 @@ import java.util.*;
 
 public class FunctionExecutor extends BaseExecutor{
     private Logger logger= LoggerFactory.getLogger(this.getClass());
+    private CacheFunctionServiceImpl cacheFunctionService = new CacheFunctionServiceImpl();
 
     public ShipResult execute(ShipEvent shipEvent, Map<String, Object> run_jsmind_data, String uid){
         ShipResult shipResult = new RiskShipResultImpl();
@@ -139,9 +140,9 @@ public class FunctionExecutor extends BaseExecutor{
                 String param_code = ((Map<String, Object>)jsonArray.get(i)).get("param_code").toString();
                 param_codes.add(param_code);
             }
-
-            if(CacheFunctionServiceImpl.cacheFunctionInstance.containsKey(function_name)){
-                Object clsInstance = CacheFunctionServiceImpl.cacheFunctionInstance.get(function_name);
+            String key = functionInfo.getProduct_code()+"_"+function_name;
+            if(CacheFunctionServiceImpl.cacheFunctionInstance.containsKey(key)){
+                Object clsInstance = CacheFunctionServiceImpl.cacheFunctionInstance.get(key);
                 if(!StringUtils.isEmpty(function_class)){
                     String[] function_packages = function_class.split("\\.");
                     String clsName = ArrayUtil.get(function_packages, function_packages.length-1);

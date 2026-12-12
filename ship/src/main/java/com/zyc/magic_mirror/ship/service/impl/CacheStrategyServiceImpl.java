@@ -24,11 +24,11 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
     public static Map<String,List<StrategyGroupExecuteInfo>> cache=new HashMap<>();
 
     @Override
-    public List<StrategyGroupExecuteInfo> selectBySceneAndDataNode(String scene, String data_node) {
+    public List<StrategyGroupExecuteInfo> selectBySceneAndDataNode(String scene, String product_code, String data_node) {
         try {
-
-            if(cache.containsKey(data_node)){
-                return cache.get(data_node);
+            String key = product_code + "_" + data_node;
+            if(cache.containsKey(key)){
+                return cache.get(key);
             }
             return null;
         } catch (Exception e) {
@@ -88,10 +88,13 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
                 StrategyGroupExecuteInfo strategyGroupExecuteInfo =new StrategyGroupExecuteInfo();
                 String group_instance_id = row.getId();
                 String group_id = row.getStrategy_group_id();
+                String product_code = row.getProduct_code();
 
                 strategyGroupExecuteInfo.setData_node(Sets.newHashSet((StringUtils.isEmpty(row.getData_node())?"-1":row.getData_node()).split(",")));
                 strategyGroupExecuteInfo.setId(group_instance_id);
                 strategyGroupExecuteInfo.setGroup_id(group_id);
+                strategyGroupExecuteInfo.setProduct_code(product_code);
+                strategyGroupExecuteInfo.setDim_group(row.getDim_group());
 
                 Map<String, Object> run_jsmind_data = JsonUtil.toJavaMap(row.getRun_jsmind_data());
                 //获取跟节点
@@ -143,10 +146,11 @@ public class CacheStrategyServiceImpl extends BaseServiceImpl implements Strateg
                 }
 
                 for (String data_node: data_nodes){
-                    if(maps.containsKey(data_node)){
-                        maps.get(data_node).add(strategyGroupExecuteInfo);
+                    String key = product_code + "_" + data_node;
+                    if(maps.containsKey(key)){
+                        maps.get(key).add(strategyGroupExecuteInfo);
                     }else{
-                        maps.put(data_node, Lists.newArrayList(strategyGroupExecuteInfo));
+                        maps.put(key, Lists.newArrayList(strategyGroupExecuteInfo));
                     }
                 }
             }

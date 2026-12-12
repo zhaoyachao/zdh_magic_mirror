@@ -1,9 +1,11 @@
 package com.zyc.magic_mirror.ship.disruptor;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lmax.disruptor.dsl.Disruptor;
 import com.zyc.magic_mirror.common.entity.StrategyInstance;
 import com.zyc.magic_mirror.common.util.DAG;
 import com.zyc.magic_mirror.ship.entity.InputParam;
+import com.zyc.magic_mirror.ship.entity.ShipCommonInputParam;
 
 import java.util.List;
 import java.util.Map;
@@ -16,13 +18,14 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class ShipEvent {
 
+    @JsonIgnore
     private AtomicInteger sequence = new AtomicInteger(0);
 
     private Map<String,Object> labelValues;
 
     private Map<String,Object> filterValues;
 
-    private InputParam inputParam;
+    private ShipCommonInputParam inputParam;
     /**
      * 唯一请求id
      */
@@ -38,8 +41,10 @@ public class ShipEvent {
      */
     private long logId;
 
+    @JsonIgnore
     private CountDownLatch cdl;
 
+    @JsonIgnore
     private CountDownLatch groupCdl;
 
     /**
@@ -87,11 +92,17 @@ public class ShipEvent {
      */
     private Map<String, ShipResult> shipResultMap;
 
+    @JsonIgnore
     private Disruptor masterDisruptor;
 
+    @JsonIgnore
     private Disruptor workerDisruptor;
 
     private ShipExecutor shipExecutor;
+
+    private String product_code;
+
+    private String dim_group;
 
     /**
      * 执行中产生的数据
@@ -131,11 +142,11 @@ public class ShipEvent {
         this.filterValues = filterValues;
     }
 
-    public InputParam getInputParam() {
+    public ShipCommonInputParam getInputParam() {
         return inputParam;
     }
 
-    public void setInputParam(InputParam inputParam) {
+    public void setInputParam(ShipCommonInputParam inputParam) {
         this.inputParam = inputParam;
     }
 
@@ -299,6 +310,22 @@ public class ShipEvent {
         this.runParam = runParam;
     }
 
+    public String getProduct_code() {
+        return product_code;
+    }
+
+    public void setProduct_code(String product_code) {
+        this.product_code = product_code;
+    }
+
+    public String getDim_group() {
+        return dim_group;
+    }
+
+    public void setDim_group(String dim_group) {
+        this.dim_group = dim_group;
+    }
+
     public void clear(){
         this.setMasterDisruptor(null);
         this.setWorkerDisruptor(null);
@@ -314,5 +341,7 @@ public class ShipEvent {
         this.setGroupCdl(null);
         this.setShipExecutor(null);
         this.setMsg(null);
+        this.setProduct_code(null);
+        this.setDim_group(null);
     }
 }

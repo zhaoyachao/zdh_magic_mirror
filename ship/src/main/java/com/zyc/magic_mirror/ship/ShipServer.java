@@ -2,6 +2,7 @@ package com.zyc.magic_mirror.ship;
 
 import com.google.common.collect.Lists;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.zyc.magic_mirror.common.entity.RiskLog;
 import com.zyc.magic_mirror.common.entity.ZdhLogs;
 import com.zyc.magic_mirror.common.http.HttpAction;
 import com.zyc.magic_mirror.common.http.HttpServer;
@@ -10,20 +11,23 @@ import com.zyc.magic_mirror.common.redis.JedisPoolUtil;
 import com.zyc.magic_mirror.common.util.*;
 import com.zyc.magic_mirror.ship.common.Const;
 import com.zyc.magic_mirror.ship.conf.ShipConf;
-import com.zyc.magic_mirror.ship.disruptor.DisruptorManager;
-import com.zyc.magic_mirror.ship.disruptor.ShipMasterEventWorkHandler;
-import com.zyc.magic_mirror.ship.disruptor.ShipWorkerEventWorkHandler;
+import com.zyc.magic_mirror.ship.disruptor.*;
+import com.zyc.magic_mirror.ship.engine.impl.ShipOnLineRiskEngine;
+import com.zyc.magic_mirror.ship.service.RiskLogService;
 import com.zyc.magic_mirror.ship.service.impl.CacheFunctionServiceImpl;
 import com.zyc.magic_mirror.ship.service.impl.CacheStrategyServiceImpl;
+import com.zyc.magic_mirror.ship.service.impl.RiskLogServiceImpl;
 import com.zyc.magic_mirror.ship.util.FilterHttpUtil;
 import com.zyc.magic_mirror.ship.util.LabelHttpUtil;
 import com.zyc.rqueue.RQueueClient;
 import com.zyc.rqueue.RQueueManager;
+import com.zyc.rqueue.RQueueMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationTargetException;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -35,6 +39,7 @@ import java.util.concurrent.*;
 public class ShipServer {
     public static final Logger logger = LoggerFactory.getLogger(ShipServer.class);
 
+    private static RiskLogService riskLogService = new RiskLogServiceImpl();
     private static final List<String> ACTION_PACKAGES = Lists.newArrayList("com.zyc.magic_mirror.ship.action");
     
     // 日志消费线程池 - 优化配置
@@ -227,7 +232,9 @@ public class ShipServer {
                     
                     // 处理经营日志
                     processManagerLogs();
-                    
+
+                    // tn检查
+                    doubleTn();
                     // 无日志时短暂休眠
                     Thread.sleep(100);
                     
@@ -263,18 +270,22 @@ public class ShipServer {
                     Map<String, Object> firstLog = jsonArray.get(0);
                     if (firstLog.containsKey("requestId")) {
                         String requestId = firstLog.get("requestId").toString();
-                        String taskLogId = requestId; // 可以根据需要截取
-                        
+                        List<RiskLog> riskLogs = new ArrayList<>();
+
                         for (Map<String, Object> logObj : jsonArray) {
-                            String jobId = logObj.getOrDefault("strategyGroupInstanceId", taskLogId).toString();
-                            ZdhLogs zdhLogs=new ZdhLogs();
-                            zdhLogs.setLevel("INFO");
-                            zdhLogs.setJob_id(jobId);
-                            zdhLogs.setTask_logs_id(taskLogId);
-                            zdhLogs.setMsg(JsonUtil.formatJsonString(logObj));
-                            zdhLogs.setLog_time(new Timestamp(System.currentTimeMillis()));
-                            LogUtil.send(zdhLogs);
+                            String business_id = logObj.getOrDefault("strategyGroupInstanceId", requestId).toString();
+                            RiskLog riskLog=new RiskLog();
+                            riskLog.setRequest_id(requestId);
+                            riskLog.setBusiness_id(business_id);
+                            riskLog.setMsg(JsonUtil.formatJsonString(logObj));
+                            riskLog.setIs_delete("0");
+                            riskLog.setCreate_time(new Timestamp(System.currentTimeMillis()));
+                            riskLog.setUpdate_time(new Timestamp(System.currentTimeMillis()));
+                            riskLog.setDim_group(logObj.getOrDefault("dim_group", "").toString());
+                            riskLog.setProduct_code(logObj.getOrDefault("product_code", "").toString());
+                            riskLogs.add(riskLog);
                         }
+                        riskLogService.insertList(riskLogs);
                     }
                 }
             } catch (Exception e) {
@@ -298,20 +309,45 @@ public class ShipServer {
                     Map<String, Object> firstLog = jsonArray.get(0);
                     if (firstLog.containsKey("requestId")) {
                         String requestId = firstLog.get("requestId").toString();
-                        String taskLogId = requestId;
-                        
+                        List<RiskLog> riskLogs = new ArrayList<>();
+
                         for (Map<String, Object> logObj : jsonArray) {
-                            String jobId = logObj.getOrDefault("strategyGroupInstanceId", taskLogId).toString();
-                            ZdhLogs zdhLogs=new ZdhLogs();
-                            zdhLogs.setLevel("INFO");
-                            zdhLogs.setJob_id(jobId);
-                            zdhLogs.setTask_logs_id(taskLogId);
-                            zdhLogs.setMsg(JsonUtil.formatJsonString(logObj));
-                            zdhLogs.setLog_time(new Timestamp(System.currentTimeMillis()));
-                            LogUtil.send(zdhLogs);
+                            String business_id = logObj.getOrDefault("strategyGroupInstanceId", requestId).toString();
+                            RiskLog riskLog=new RiskLog();
+                            riskLog.setRequest_id(requestId);
+                            riskLog.setBusiness_id(business_id);
+                            riskLog.setMsg(JsonUtil.formatJsonString(logObj));
+                            riskLog.setIs_delete("0");
+                            riskLog.setCreate_time(new Timestamp(System.currentTimeMillis()));
+                            riskLog.setUpdate_time(new Timestamp(System.currentTimeMillis()));
+                            riskLog.setDim_group(logObj.getOrDefault("dim_group", "").toString());
+                            riskLog.setProduct_code(logObj.getOrDefault("product_code", "").toString());
+                            riskLogs.add(riskLog);
                         }
+                        riskLogService.insertList(riskLogs);
                     }
                 }
+            } catch (Exception e) {
+                logger.error("处理经营日志失败: ", e);
+            }
+        }
+    }
+
+
+    /**
+     * 处理管理日志
+     */
+    private static void doubleTn() throws Exception {
+        String queueName = "ship_tn_queue";
+        RQueueClient<String> rQueueClient = RQueueManager.getRQueueClient(queueName, RQueueMode.DELAYEDQUEUE);
+        Object shipEventStr = rQueueClient.poll();
+
+        if (shipEventStr != null) {
+            logger.info(shipEventStr.toString());
+            try {
+                ShipTnParam shipTnParam = JsonUtil.toJavaBean((String) shipEventStr, ShipTnParam.class);
+                ShipOnLineRiskEngine shipOnLineRiskEngine = new ShipOnLineRiskEngine(null,  new CacheStrategyServiceImpl());
+                shipOnLineRiskEngine.tn(shipTnParam);
             } catch (Exception e) {
                 logger.error("处理经营日志失败: ", e);
             }
