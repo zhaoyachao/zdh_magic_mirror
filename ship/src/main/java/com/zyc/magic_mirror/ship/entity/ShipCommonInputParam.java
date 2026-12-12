@@ -58,6 +58,11 @@ public class ShipCommonInputParam implements InputParam{
      */
     private String allocate_strategy_group_ids;
 
+    /**
+     * 触发类型 默认为空, 1: tn触发
+     */
+    private String trigger_type;
+
 
     public String getProduct_code() {
         return product_code;
@@ -126,6 +131,14 @@ public class ShipCommonInputParam implements InputParam{
 
     public void setAllocate_strategy_group_ids(String allocate_strategy_group_ids) {
         this.allocate_strategy_group_ids = allocate_strategy_group_ids;
+    }
+
+    public String getTrigger_type() {
+        return trigger_type;
+    }
+
+    public void setTrigger_type(String trigger_type) {
+        this.trigger_type = trigger_type;
     }
 
     @Override

@@ -79,4 +79,14 @@ public class RedisClientImpl implements RedisClient{
             throw e;
         }
     }
+
+    @Override
+    public long increment(String key) {
+        return redissonClient.getAtomicLong(key).incrementAndGet();
+    }
+
+    @Override
+    public long decrement(String key) {
+        return redissonClient.getAtomicLong(key).decrementAndGet();
+    }
 }

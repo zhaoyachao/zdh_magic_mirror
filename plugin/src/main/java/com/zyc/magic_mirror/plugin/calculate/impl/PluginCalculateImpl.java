@@ -10,10 +10,7 @@ import com.zyc.magic_mirror.common.util.Const;
 import com.zyc.magic_mirror.common.util.JsonUtil;
 import com.zyc.magic_mirror.common.util.LogUtil;
 import com.zyc.magic_mirror.plugin.calculate.CalculateResult;
-import com.zyc.magic_mirror.plugin.impl.HttpPluginServiceImpl;
-import com.zyc.magic_mirror.plugin.impl.KafkaPluginServiceImpl;
-import com.zyc.magic_mirror.plugin.impl.PluginServiceImpl;
-import com.zyc.magic_mirror.plugin.impl.RedisPluginServiceImpl;
+import com.zyc.magic_mirror.plugin.impl.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -180,6 +177,8 @@ public class PluginCalculateImpl extends BaseCalculate {
             return new HttpPluginServiceImpl();
         }else if(plugin_code.equalsIgnoreCase("redis")){
             return new RedisPluginServiceImpl();
+        }else if(plugin_code.equalsIgnoreCase("limit_n_m")){
+            return new LimitPluginServiceImpl();
         }
         return null;
     }

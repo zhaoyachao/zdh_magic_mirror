@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
+ *
+ * 整个策略中只能使用一次tn模块, 原因: 多个tn使用多次结果会混乱
  * 实时场景-tn, 不满足返回error
  * 当第一次来时,计算tn时间,并写入未来执行时间,同时投递的延迟队列
  * 延迟队列触发后,会再次走ship决策
@@ -37,12 +39,10 @@ public class TnExecutor extends BaseExecutor{
         try{
 
             //获取是否有可执行时间,无则进行本次判断,有则判断时间是否可执行
-
-            String param = ((ShipCommonInputParam)shipEvent.getInputParam()).getParam();
-            Map<String, Object> params = JsonUtil.toJavaMap(param);
-            if(params.containsKey(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME)){
+            Map<String, Object> run_param = shipEvent.getRunParam();
+            if(run_param.containsKey(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME+":"+shipEvent.getStrategyInstanceId())){
                 // 满足则执行
-                if(Long.valueOf(params.get(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME).toString()) < System.currentTimeMillis()){
+                if(Long.valueOf(run_param.get(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME+":"+shipEvent.getStrategyInstanceId()).toString()) < System.currentTimeMillis()){
 
                 }else{
                     tmp = ShipResultStatusEnum.ERROR.code;
@@ -93,10 +93,7 @@ public class TnExecutor extends BaseExecutor{
 
             String queueName = "ship_tn_queue";
 
-            //参数增加未来之星时间
-            params.put(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME, executeTime.getTime());
-            //获取当前执行中间结果,生成延迟队列数据
-            ((ShipCommonInputParam)shipEvent.getInputParam()).setParam(JsonUtil.formatJsonString(params));
+            shipEvent.getRunParam().put(com.zyc.magic_mirror.common.util.Const.STRATEGY_INSTANCE_DOUBLECHECK_TIME+":"+shipEvent.getStrategyInstanceId(), executeTime.getTime());
 
             ShipTnParam shipTnParam = new ShipTnParam();
             shipTnParam.rebuild(shipEvent);

@@ -21,4 +21,6 @@ public class Const {
 
     public static String STATUS_SUCCESS = "success";
     public static String STATUS_ERROR = "error";
+
+    public static String TRIGGER_TYPE_TN = "1";
 }

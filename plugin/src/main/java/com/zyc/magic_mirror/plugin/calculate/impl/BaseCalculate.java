@@ -85,6 +85,7 @@ public abstract class BaseCalculate extends BaseProcessCalculate {
 
         systemParam.put("stragegy_instance", param);
         systemParam.put("stragegy_instance_id", param.get("id"));
+        systemParam.put("strategy_group_instance_id", strategyLogInfo.getStrategy_group_instance_id());
 
         systemParam.put("cur_time", cn.hutool.core.date.DateUtil.format(strategyLogInfo.getCur_time(), DatePattern.NORM_DATETIME_PATTERN));
 

@@ -35,4 +35,7 @@ public interface RedisClient {
 
     public RLock rLock(String lockName);
 
+    public long increment(String key);
+
+    public long decrement(String key);
 }

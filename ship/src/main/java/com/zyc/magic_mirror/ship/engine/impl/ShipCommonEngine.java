@@ -259,13 +259,20 @@ public class ShipCommonEngine implements Engine {
      */
     public void executeStrategyGroups(List<StrategyGroupExecuteInfo> strategy_groups, Map<String, Object> labels, Map<String, Object> filters,
                                       ShipCommonInputParam shipCommonInputParam, String data_node, CountDownLatch groupCountDownLatch,
-                                      Map<String, ShipEvent> shipEventMap, String request_id) throws InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+                                      Map<String, ShipEvent> shipEventMap, String request_id, ShipTnParam shipTnParam) throws InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
 
         for (StrategyGroupExecuteInfo strategy_group: strategy_groups) {
 
             Map<String, ShipResult> shipResultMap = new HashMap<>();
 
             ShipEvent shipEvent = new ShipEvent();
+            shipEvent.setRunParam(new ConcurrentHashMap<>());
+
+            if(shipTnParam != null){
+                if(shipTnParam.getRunParam() != null){
+                    shipEvent.getRunParam().putAll(shipTnParam.getRunParam());
+                }
+            }
 
             shipEvent.setProduct_code(strategy_group.getProduct_code());
             shipEvent.setDim_group(strategy_group.getDim_group());
@@ -317,7 +324,7 @@ public class ShipCommonEngine implements Engine {
 
             ShipExecutor shipExecutor = new RiskShipExecutorImpl(shipEvent);
             shipEvent.setShipExecutor(shipExecutor);
-            shipEvent.setRunParam(new ConcurrentHashMap<>());
+
 
             //增加基础运行参数
 

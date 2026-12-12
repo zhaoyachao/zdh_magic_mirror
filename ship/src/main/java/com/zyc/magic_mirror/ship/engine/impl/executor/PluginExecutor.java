@@ -51,6 +51,8 @@ public class PluginExecutor extends BaseExecutor{
             return new ShipVariablePlugin(rule_id, run_jsmind_data, strategyInstance, shipEvent);
         }else if(rule_id.equalsIgnoreCase("redis")){
             return new RedisPlugin(rule_id, run_jsmind_data, strategyInstance, shipEvent, user_param);
+        }else if(rule_id.equalsIgnoreCase("limit_n_m")){
+            return new LimitPlugin(rule_id, run_jsmind_data, strategyInstance, shipEvent, user_param);
         }
 
         throw new Exception("not found plugin, rule_id: "+rule_id);

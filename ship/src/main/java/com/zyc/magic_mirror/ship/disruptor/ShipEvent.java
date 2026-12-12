@@ -105,7 +105,7 @@ public class ShipEvent {
     private String dim_group;
 
     /**
-     * 执行中产生的数据
+     * 执行中产生的数据, tn 场景可以把此参数传递给下次使用
      */
     private ConcurrentHashMap<String, Object> runParam;
 

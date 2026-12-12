@@ -104,7 +104,7 @@ public class ShipOnLineRiskEngine extends ShipCommonEngine{
 
             CountDownLatch groupCountDownLatch = new CountDownLatch(hit_strategy_groups.size());
             Map<String, ShipEvent> shipEventMap = new ConcurrentHashMap<>();
-            executeStrategyGroups(hit_strategy_groups, labels, filters, shipCommonInputParam, data_node, groupCountDownLatch, shipEventMap, request_id_str);
+            executeStrategyGroups(hit_strategy_groups, labels, filters, shipCommonInputParam, data_node, groupCountDownLatch, shipEventMap, request_id_str, null);
 
             //10秒超时,关闭线程
             awaitResult(groupCountDownLatch, shipEventMap, 1000*10);
@@ -148,6 +148,7 @@ public class ShipOnLineRiskEngine extends ShipCommonEngine{
 
             ShipCommonInputParam shipCommonInputParam = (ShipCommonInputParam) shipTnParam.getInputParam();
             logger.info("解析参数: {}", JsonUtil.formatJsonString(shipCommonInputParam));
+            shipCommonInputParam.setTrigger_type(Const.TRIGGER_TYPE_TN);
             String product_code = shipCommonInputParam.getProduct_code();
             //获取scene,data_type相关的策略
             String scene = shipCommonInputParam.getScene();
@@ -201,7 +202,7 @@ public class ShipOnLineRiskEngine extends ShipCommonEngine{
             CountDownLatch groupCountDownLatch = new CountDownLatch(hit_strategy_groups.size());
             Map<String, ShipEvent> shipEventMap = new ConcurrentHashMap<>();
 
-            executeStrategyGroups(hit_strategy_groups, labels, filters, shipCommonInputParam, data_node, groupCountDownLatch, shipEventMap, request_id_str);
+            executeStrategyGroups(hit_strategy_groups, labels, filters, shipCommonInputParam, data_node, groupCountDownLatch, shipEventMap, request_id_str, shipTnParam);
 
             //10秒超时,关闭线程
             awaitResult(groupCountDownLatch, shipEventMap, 1000*10);

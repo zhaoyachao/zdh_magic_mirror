@@ -101,7 +101,7 @@ public class ShipOnLineManagerEngine extends ShipCommonEngine {
                         Map<String, ShipEvent> shipEventMap = new ConcurrentHashMap<>();
 
                         executeStrategyGroups(hit_strategy_groups, labels, filters, shipCommonInputParam, data_node, groupCountDownLatch,
-                                shipEventMap, request_id_str);
+                                shipEventMap, request_id_str, null);
 
                         //60秒超时,关闭线程
                         awaitResult(groupCountDownLatch, shipEventMap, 1000*60);

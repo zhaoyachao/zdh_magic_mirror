@@ -242,5 +242,6 @@ public class ShipTnParam {
         this.requestId = shipEvent.getRequestId();
         this.strategyGroupInstanceId = shipEvent.getStrategyGroupInstanceId();
         this.strategyInstanceId = shipEvent.getStrategyInstanceId();
+        this.runParam = shipEvent.getRunParam();
     }
 }
